@@ -10,7 +10,14 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - The plan API exposes the nullable group ID. No per-set logs or timer yet.
 - Deploy the additive database migration before enabling the updated client.
 
-## Next slice: routine editor
+## Second slice: routine editor
+- Optional top/standard and back-off targets in lbs, using existing exercise load conventions; optional rest and technique notes. These are displayed in the existing logger, not written as actual results.
+- Move standalone or superset blocks up/down and reorder members within the group. Persist full tier order atomically using owner-checked invoker RPCs.
+- Copy another tier into an empty tier without overwriting any prescriptions; copies are independently editable.
+- Superset rest is the longest specified member rest, after the round only. Zero is explicit and null is unspecified.
+- Deploy the additive targets/RPC migration before the client.
+
+## Remaining routine-editor improvements
 - Reorder blocks and exercises, duplicate days/tiers, edit notes and exercise variants.
 - Add optional load targets for top and backoff sets, distinguish total vs per-dumbbell load, bodyweight, assistance and tempo/negative reps.
 - Support per-exercise or per-group rest targets. Validate ranges, counts and units.

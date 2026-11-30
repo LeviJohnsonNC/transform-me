@@ -289,6 +289,7 @@ export type Database = {
           backoff_reps: number | null
           backoff_reps_high: number | null
           backoff_sets: number | null
+          backoff_target_weight: number | null
           created_at: string
           exercise_name: string
           id: string
@@ -297,8 +298,10 @@ export type Database = {
           rep_type: string
           reps: number
           reps_high: number | null
+          rest_seconds: number | null
           sets: number
           superset_group_id: string | null
+          target_weight: number | null
           tier: string
           updated_at: string
           workout_plan_id: string
@@ -307,6 +310,7 @@ export type Database = {
           backoff_reps?: number | null
           backoff_reps_high?: number | null
           backoff_sets?: number | null
+          backoff_target_weight?: number | null
           created_at?: string
           exercise_name: string
           id?: string
@@ -315,8 +319,10 @@ export type Database = {
           rep_type?: string
           reps: number
           reps_high?: number | null
+          rest_seconds?: number | null
           sets: number
           superset_group_id?: string | null
+          target_weight?: number | null
           tier?: string
           updated_at?: string
           workout_plan_id: string
@@ -325,6 +331,7 @@ export type Database = {
           backoff_reps?: number | null
           backoff_reps_high?: number | null
           backoff_sets?: number | null
+          backoff_target_weight?: number | null
           created_at?: string
           exercise_name?: string
           id?: string
@@ -333,8 +340,10 @@ export type Database = {
           rep_type?: string
           reps?: number
           reps_high?: number | null
+          rest_seconds?: number | null
           sets?: number
           superset_group_id?: string | null
+          target_weight?: number | null
           tier?: string
           updated_at?: string
           workout_plan_id?: string
@@ -434,7 +443,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      copy_workout_tier: {
+        Args: { p_plan_id: string; p_source_tier: string; p_target_tier: string }
+        Returns: undefined
+      }
+      reorder_workout_exercises: {
+        Args: { p_plan_id: string; p_tier: string; p_ordered_ids: string[] }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

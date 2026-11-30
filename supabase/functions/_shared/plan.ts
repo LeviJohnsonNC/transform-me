@@ -25,6 +25,9 @@ export interface ExerciseRow {
   tier: string;
   order_index: number;
   superset_group_id?: string | null;
+  target_weight?: number | null;
+  backoff_target_weight?: number | null;
+  rest_seconds?: number | null;
   sets: number;
   reps: number;
   reps_high: number | null;
@@ -99,6 +102,9 @@ export interface PlanExercise {
   exercise: string;
   order: number;
   superset_group_id: string | null;
+  target_weight: number | null;
+  backoff_target_weight: number | null;
+  rest_seconds: number | null;
   prescription: string;
   sets: number;
   reps: number;
@@ -159,6 +165,9 @@ export const shapePlan = (
           exercise: e.exercise_name,
           order: e.order_index,
           superset_group_id: e.superset_group_id ?? null,
+          target_weight: e.target_weight ?? null,
+          backoff_target_weight: e.backoff_target_weight ?? null,
+          rest_seconds: e.rest_seconds ?? null,
           prescription: formatExercisePrescription({ ...e, rep_type: e.rep_type === 'amrap' ? 'amrap' : 'fixed' }),
           sets: e.sets,
           reps: e.reps,

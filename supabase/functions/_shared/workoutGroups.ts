@@ -28,3 +28,17 @@ export function groupWorkoutExercises<T extends { superset_group_id?: string | n
   }
   return groups.map((group) => group.exercises.length === 1 ? { ...group, id: null } : group);
 }
+
+export function moveWorkoutItem<T>(items: readonly T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || from >= items.length || to >= items.length) return [...items];
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+/** No rest is prescribed between members. Use the longest configured member rest after the round. */
+export function groupRestSeconds(exercises: readonly { rest_seconds?: number | null }[]): number | null {
+  const specified = exercises.flatMap(e => e.rest_seconds == null ? [] : [e.rest_seconds]);
+  return specified.length ? Math.max(...specified) : null;
+}
