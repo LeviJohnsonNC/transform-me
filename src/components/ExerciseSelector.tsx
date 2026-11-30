@@ -268,14 +268,18 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
       return;
     }
 
+    if (exercises?.some(e => e.exercise_name.trim().toLowerCase() === name.toLowerCase())) {
+      toast({ title: 'Exercise already added', description: 'Edit the existing exercise or use a distinct variant name.', variant: 'destructive' });
+      return;
+    }
     const values = normalizeExerciseFields(name, newExercise);
     const error = validateExerciseFields(name, values);
     if (error) { toast({ title: 'Check your targets', description: error, variant: 'destructive' }); return; }
     try {
       await addExercise.mutateAsync({
         workout_plan_id: workoutPlan.id,
-        exercise_name: name,
         ...values,
+        exercise_name: name,
         order_index: Math.max(-1, ...(exercises ?? []).map(e => e.order_index)) + 1,
         tier: selectedTier,
         reps_high: values.reps_high ?? undefined,

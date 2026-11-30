@@ -113,6 +113,7 @@ export const useAddExercise = () => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['workoutExercises', data.workout_plan_id] });
+      queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] });
     }
   });
 };
@@ -134,6 +135,7 @@ export const useUpdateExercise = () => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['workoutExercises', data.workout_plan_id] });
+      queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] });
     }
   });
 };
@@ -216,6 +218,7 @@ export const useRemoveExercise = () => {
     onSuccess: (workoutPlanId) => {
       if (workoutPlanId) {
         queryClient.invalidateQueries({ queryKey: ['workoutExercises', workoutPlanId] });
+        queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] });
       }
     }
   });
