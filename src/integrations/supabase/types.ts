@@ -298,6 +298,7 @@ export type Database = {
           reps: number
           reps_high: number | null
           sets: number
+          superset_group_id: string | null
           tier: string
           updated_at: string
           workout_plan_id: string
@@ -315,6 +316,7 @@ export type Database = {
           reps: number
           reps_high?: number | null
           sets: number
+          superset_group_id?: string | null
           tier?: string
           updated_at?: string
           workout_plan_id: string
@@ -332,6 +334,7 @@ export type Database = {
           reps?: number
           reps_high?: number | null
           sets?: number
+          superset_group_id?: string | null
           tier?: string
           updated_at?: string
           workout_plan_id?: string

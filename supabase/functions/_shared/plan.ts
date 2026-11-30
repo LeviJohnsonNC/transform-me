@@ -8,6 +8,7 @@
 import { unitFor, weightLabel, type Unit } from './recordMath.ts';
 import { liftFor, type RatingStats } from './strengthStandards.ts';
 import { rateExercises } from './progress.ts';
+import { groupWorkoutExercises } from './workoutGroups.ts';
 
 export const TIERS = ['minimum', 'good', 'max'] as const;
 export type Tier = (typeof TIERS)[number];
@@ -23,6 +24,7 @@ export interface ExerciseRow {
   exercise_name: string;
   tier: string;
   order_index: number;
+  superset_group_id?: string | null;
   sets: number;
   reps: number;
   reps_high: number | null;
@@ -96,6 +98,7 @@ const lastAndBest = (rows: readonly LogRow[]) => {
 export interface PlanExercise {
   exercise: string;
   order: number;
+  superset_group_id: string | null;
   prescription: string;
   sets: number;
   reps: number;
@@ -155,6 +158,7 @@ export const shapePlan = (
         tiers[tier].push({
           exercise: e.exercise_name,
           order: e.order_index,
+          superset_group_id: e.superset_group_id ?? null,
           prescription: formatExercisePrescription({ ...e, rep_type: e.rep_type === 'amrap' ? 'amrap' : 'fixed' }),
           sets: e.sets,
           reps: e.reps,
@@ -168,6 +172,10 @@ export const shapePlan = (
           weight_label: weightLabel(e.exercise_name),
           logged,
         });
+      }
+      for (const tier of TIERS) {
+        tiers[tier] = groupWorkoutExercises(tiers[tier]).flatMap(group =>
+          group.exercises.map(e => ({ ...e, superset_group_id: group.id })));
       }
       return { day_number: plan.day_number, day_name: plan.day_name, last_trained: lastTrained.get(plan.id) ?? null, tiers };
     });

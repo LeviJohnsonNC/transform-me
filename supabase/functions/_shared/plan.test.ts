@@ -70,6 +70,19 @@ describe('shapePlan', () => {
     expect(days[2].last_trained).toBeNull();
   });
 
+  it('exposes groups within a tier, without linking a singleton in another tier', () => {
+    const { days } = shapePlan(plans, [
+      exercise({ exercise_name: 'Raise', order_index: 0, superset_group_id: 'g' }),
+      exercise({ exercise_name: 'Bench', order_index: 1 }),
+      exercise({ exercise_name: 'Curl', order_index: 2, superset_group_id: 'g' }),
+      exercise({ exercise_name: 'Curl', tier: 'minimum', superset_group_id: 'g' }),
+    ], []);
+    expect(days[0].tiers.good.map(e => [e.exercise, e.superset_group_id])).toEqual([
+      ['Raise', 'g'], ['Curl', 'g'], ['Bench', null],
+    ]);
+    expect(days[0].tiers.minimum[0].superset_group_id).toBeNull();
+  });
+
   it('suggests the day after the most recent, wrapping round', () => {
     const next = (logs: LogRow[]) => shapePlan(plans, [], logs).next_in_rotation;
     expect(next([])).toBe(1);

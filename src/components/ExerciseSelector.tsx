@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useWorkoutExercises, useAddExercise, useUpdateExercise, useRemoveExercise, WorkoutTier, WorkoutExercise, formatExercisePrescription } from '@/hooks/useWorkoutPlans';
+import { useWorkoutExercises, useAddExercise, useUpdateExercise, useRemoveExercise, useUpdateSuperset, WorkoutTier, WorkoutExercise, formatExercisePrescription } from '@/hooks/useWorkoutPlans';
 import { WorkoutPlan } from './DayPlanCard';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { groupWorkoutExercises } from '../../supabase/functions/_shared/workoutGroups';
 
 export const EXERCISES = [
   // Chest
@@ -133,6 +134,9 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
   const addExercise = useAddExercise();
   const updateExercise = useUpdateExercise();
   const removeExercise = useRemoveExercise();
+  const updateSuperset = useUpdateSuperset();
+  const groups = groupWorkoutExercises(exercises ?? []);
+  const standalone = groups.filter(g => !g.id).flatMap(g => g.exercises);
 
   const [isAddingExercise, setIsAddingExercise] = useState(false);
   const [customExerciseName, setCustomExerciseName] = useState('');
@@ -194,7 +198,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
         sets: newExercise.sets,
         reps: newExercise.reps,
         rep_type: newExercise.rep_type,
-        order_index: exercises?.length || 0,
+        order_index: Math.max(-1, ...(exercises ?? []).map(e => e.order_index)) + 1,
         tier: selectedTier,
         reps_high: newExercise.reps_high ?? undefined,
         backoff_sets: newExercise.backoff_sets ?? undefined,
@@ -212,6 +216,18 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
       toast({ title: "Success", description: "Exercise added" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to add exercise", variant: "destructive" });
+    }
+  };
+
+  const saveSuperset = async (exerciseIds: string[], groupId: string | null) => {
+    if (updateSuperset.isPending) return;
+    try {
+      await updateSuperset.mutateAsync({
+        workoutPlanId: workoutPlan.id, tier: selectedTier, exerciseIds, groupId,
+      });
+      toast({ title: 'Success', description: groupId ? 'Superset created' : 'Superset removed' });
+    } catch {
+      toast({ title: 'Error', description: 'Failed to update superset', variant: 'destructive' });
     }
   };
 
@@ -267,7 +283,19 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
           ))}
         </div>
 
-        {exercises?.map((exercise) =>
+        {groups.map((group, groupIndex) => (
+          <div key={group.id ?? group.exercises[0].id} className={cn('space-y-3', group.id && 'rounded-lg border border-cyan/30 bg-cyan/5 p-3')}>
+            {group.id && (
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold tracking-wider text-cyan">SUPERSET {groups.slice(0, groupIndex + 1).filter(g => g.id).length}</p>
+                  <p className="text-xs text-muted-foreground">Alternate sets in this group</p>
+                </div>
+                <Button size="sm" variant="outline" disabled={updateSuperset.isPending}
+                  onClick={() => void saveSuperset(group.exercises.map(e => e.id), null)}>Unpair</Button>
+              </div>
+            )}
+            {group.exercises.map((exercise) =>
           editingId === exercise.id && draft ? (
             <Card key={exercise.id} className="bg-card/30 border-border/50 p-4">
               <div className="space-y-4">
@@ -308,6 +336,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
                   </Button>
                   <Button
                     onClick={() => handleRemoveExercise(exercise.id)}
+                    disabled={updateSuperset.isPending}
                     variant="ghost"
                     size="icon"
                     aria-label={`Remove ${exercise.exercise_name}`}
@@ -317,9 +346,27 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
                   </Button>
                 </div>
               </div>
+              {!group.id && standalone.some(other => other.id !== exercise.id) && (
+                <select
+                  aria-label={`Superset ${exercise.exercise_name} with`}
+                  className="mt-3 w-full h-9 rounded-md border border-input bg-background px-2 text-sm"
+                  value=""
+                  disabled={updateSuperset.isPending}
+                  onChange={e => {
+                    if (e.target.value) void saveSuperset([exercise.id, e.target.value], crypto.randomUUID());
+                  }}
+                >
+                  <option value="">Superset with…</option>
+                  {standalone.filter(other => other.id !== exercise.id).map(other => (
+                    <option key={other.id} value={other.id}>{other.exercise_name}</option>
+                  ))}
+                </select>
+              )}
             </Card>
           ),
         )}
+          </div>
+        ))}
 
         {isAddingExercise && (
           <Card className="bg-card/30 border-border/50 p-4">
