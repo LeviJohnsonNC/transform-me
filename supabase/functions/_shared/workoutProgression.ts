@@ -106,7 +106,7 @@ export function reviewProgression(
       const priorAtTarget = prior?.weight === target ? prior : null;
       const nearLimit = actual.rir.some(r => r != null && r <= 1);
       const priorNearLimit = priorAtTarget?.rir.some(r => r != null && r <= 1) ?? false;
-      const comfortablyMet = (a: typeof actual) => a.reps.every(r => r >= low) && (a.rir.at(-1) ?? -1) >= 2 && !a.rir.some(r => r != null && r <= 1);
+      const comfortablyMet = (a: typeof actual) => a.reps.every(r => r >= low) && (a.rir[a.rir.length - 1] ?? -1) >= 2 && !a.rir.some(r => r != null && r <= 1);
       const missedWithReserve = (a: typeof actual) => a.reps.some((r, i) => r < low && (a.rir[i] ?? -1) >= 2);
       let kind: ProgressionKind = 'hold';
       let reason: string;
@@ -121,7 +121,7 @@ export function reviewProgression(
           reason = 'All sets reached the rep ceiling, but at least one was logged at 0–1 reps in reserve. Keep the load until it is more comfortable.';
         } else {
           kind = 'increase';
-          reason = actual.rir.at(-1) != null
+          reason = actual.rir[actual.rir.length - 1] != null
             ? 'Every set reached the rep ceiling, and the final set had at least two reps in reserve with no logged 0–1 RIR sets.'
             : 'Every set reached the rep ceiling. Final-set effort is unknown; confirm you had enough reserve before increasing.';
         }

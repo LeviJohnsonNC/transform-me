@@ -1,7 +1,7 @@
 -- Optional effort data: NULL is unknown, 4 means four or more reps in reserve.
 -- Existing sessions and results remain untouched.
 ALTER TABLE public.workout_records
-  ADD COLUMN IF NOT EXISTS rir smallint CHECK (rir BETWEEN 0 AND 4 AND session_id IS NOT NULL);
+  ADD COLUMN IF NOT EXISTS rir smallint CHECK (rir IS NULL OR (rir BETWEEN 0 AND 4 AND session_id IS NOT NULL));
 ALTER TABLE public.workout_exercises
   ADD COLUMN IF NOT EXISTS progression_increment numeric
     CHECK (progression_increment > 0 AND progression_increment <= 9999.99
