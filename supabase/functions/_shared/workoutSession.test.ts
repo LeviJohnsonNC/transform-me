@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plannedSets, sessionBlocks, sessionStats, priorResult, setTargetLabel, type SessionExercisePlan, type SessionResult } from './workoutSession';
+import { plannedSets, sessionBlocks, sessionStats, priorResult, setTargetLabel, remainingTrainingSteps, restAfterCompletion, type SessionExercisePlan, type SessionResult } from './workoutSession';
 
 const exercise = (patch: Partial<SessionExercisePlan> = {}): SessionExercisePlan => ({
   id: 'bench', exercise_name: 'Bench Press', order_index: 0, sets: 1, reps: 5, rep_type: 'fixed',
@@ -44,5 +44,37 @@ describe('planned workout sessions', () => {
     expect(setTargetLabel(plank[0])).toBe('60 sec');
     expect(sessionStats([...dips, ...plank], [result({ session_exercise_id: 'dips', exercise_name: 'Dips', set_type: 'standard', current_weight: 6, actual_reps: null }),
       result({ session_exercise_id: 'plank', exercise_name: 'Plank', set_type: 'standard', current_weight: 60, actual_reps: null })])).toEqual({ completed: 2, total: 3, loadReps: 0 });
+  });
+});
+
+describe('guided training sequence and rest boundaries', () => {
+  const blocks = sessionBlocks([
+    exercise({ id: 'a', sets: 3, backoff_sets: null, rest_seconds: 90, superset_group_id: 'g' }),
+    exercise({ id: 'b', exercise_name: 'Hammer Curl', order_index: 1, sets: 2, backoff_sets: null, rest_seconds: 120, superset_group_id: 'g' }),
+    exercise({ id: 'c', exercise_name: 'Lateral Raise', order_index: 2, sets: 1, backoff_sets: null, rest_seconds: 60 }),
+  ]);
+  const keys = blocks.flatMap(b => b.sequence.map(s => s.key));
+  it('alternates partners, skips saved sets, and handles an unequal last round', () => {
+    expect(keys).toEqual(['a:standard:1', 'b:standard:1', 'a:standard:2', 'b:standard:2', 'a:standard:3', 'c:standard:1']);
+    const steps = remainingTrainingSteps(blocks, new Set([keys[0], keys[3]]));
+    expect(steps.map(s => s.slot.key)).toEqual([keys[1], keys[2], keys[4], keys[5]]);
+    expect(steps[0]).toMatchObject({ blockIndex: 0, memberIndex: 1, slot: { round: 1 } });
+  });
+  it('rests only after a round closes, including out-of-order logging and unequal rounds', () => {
+    expect(restAfterCompletion(blocks, new Set(), keys[0])).toBeNull();
+    expect(restAfterCompletion(blocks, new Set([keys[0]]), keys[1])).toBe(120);
+    expect(restAfterCompletion(blocks, new Set([keys[1]]), keys[0])).toBe(120);
+    expect(restAfterCompletion(blocks, new Set(keys.slice(0, 4)), keys[4])).toBe(120);
+    expect(restAfterCompletion(blocks, new Set(keys.slice(0, 5)), keys[5])).toBeNull();
+  });
+  it('does not restart rest for a correction, zero rest, or missing prescription', () => {
+    expect(restAfterCompletion(blocks, new Set([keys[0], keys[1]]), keys[1])).toBeNull();
+    expect(restAfterCompletion(blocks, new Set(), 'unknown')).toBeNull();
+    for (const rest_seconds of [0, null]) {
+      const standalone = sessionBlocks([exercise({ rest_seconds })]);
+      expect(restAfterCompletion(standalone, new Set(), 'bench:top:1')).toBeNull();
+    }
+    const standalone = sessionBlocks([exercise({ rest_seconds: 180 })]);
+    expect(restAfterCompletion(standalone, new Set(), 'bench:top:1')).toBe(180);
   });
 });

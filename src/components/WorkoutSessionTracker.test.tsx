@@ -12,7 +12,7 @@ vi.mock('@/components/RecordCard', () => ({ CardRating: () => null }));
 vi.mock('@/hooks/useWorkoutPlans', () => ({ useWorkoutExercises: () => ({ data: [] }) }));
 vi.mock('@/hooks/useWorkoutSessions', () => {
   const plan = [{ id: 'bench', exercise_name: 'Bench Press', sets: 1, reps: 5, rep_type: 'fixed', order_index: 0,
-    backoff_sets: 3, backoff_reps: 9, backoff_reps_high: 11, target_weight: 170, backoff_target_weight: 145 }];
+    backoff_sets: 3, backoff_reps: 9, backoff_reps_high: 11, target_weight: 170, backoff_target_weight: 145, rest_seconds: 180 }];
   return {
     useWorkoutSessions: () => ({ data: [{ id: 's1', session_date: todayKey(), tier: 'good', completed_at: null, plan_snapshot: plan }] }),
     useSessionResults: (id: string | undefined) => ({ data: id ? [...state.rows] : [] }),
@@ -35,25 +35,41 @@ vi.mock('@/hooks/useWorkoutSessions', () => {
 import { WorkoutSessionTracker } from './WorkoutSessionTracker';
 
 describe('session set logging', () => {
-  beforeEach(() => { state.rows = []; state.calls = []; });
+  beforeEach(() => { state.rows = []; state.calls = []; localStorage.clear(); });
   afterEach(cleanup);
+
+  it('guides the next unsaved slot and starts a timer after a successful set', async () => {
+    const view = render(<WorkoutSessionTracker planId="p1" tier="good" />);
+    expect(screen.getByLabelText('Bench Press Top 1 actual reps')).toBeTruthy();
+    expect(screen.queryByLabelText('Bench Press Back-off 1 actual reps')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Log Bench Press Top 1' }));
+    await waitFor(() => expect(screen.getByText('REST TIMER')).toBeTruthy());
+    view.rerender(<WorkoutSessionTracker planId="p1" tier="good" />);
+    expect(screen.getByLabelText('Bench Press Back-off 1 actual reps')).toBeTruthy();
+    expect(screen.queryByLabelText('Bench Press Top 1 actual reps')).toBeNull();
+    expect(screen.getByRole('timer').textContent).toMatch(/^([23]):[0-5][0-9]$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip rest' }));
+    expect(screen.queryByRole('timer')).toBeNull();
+  });
 
   it('logs separate backoff slots and restores actual values on remount', async () => {
     const view = render(<WorkoutSessionTracker planId="p1" tier="good" />);
     expect(screen.getByText('0/4')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All sets' }));
     const first = screen.getByLabelText('Bench Press Back-off 1 actual reps');
     fireEvent.change(first, { target: { value: '11' } });
-    fireEvent.click(screen.getAllByRole('button', { name: /^Log$/ })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Log Bench Press Back-off 1' }));
     await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls[0]).toMatchObject({ slot: { setType: 'backoff', setIndex: 1 }, weight: 145, reps: 11 });
     const second = screen.getByLabelText('Bench Press Back-off 2 actual reps');
     fireEvent.change(second, { target: { value: '10' } });
-    fireEvent.click(screen.getAllByRole('button', { name: /^Log$/ })[2]);
+    fireEvent.click(screen.getByRole('button', { name: 'Log Bench Press Back-off 2' }));
     await waitFor(() => expect(state.calls).toHaveLength(2));
     expect(state.calls[1]).toMatchObject({ slot: { setType: 'backoff', setIndex: 2 }, weight: 145, reps: 10 });
     view.unmount();
     render(<WorkoutSessionTracker planId="p1" tier="good" />);
     expect(screen.getByText('2/4')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All sets' }));
     expect((screen.getByLabelText('Bench Press Back-off 1 actual reps') as HTMLInputElement).value).toBe('11');
     expect((screen.getByLabelText('Bench Press Back-off 2 actual reps') as HTMLInputElement).value).toBe('10');
   });

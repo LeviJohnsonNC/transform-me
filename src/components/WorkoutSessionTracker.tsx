@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Dumbbell, Play, RotateCcw, Timer, Undo2 } from 'lucide-react';
+import { Check, Dumbbell, Play, RotateCcw, Timer, Undo2, ArrowRight, List, Crosshair } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -12,8 +12,10 @@ import { useUserStats } from '@/hooks/useUserStats';
 import { useLiftHistory } from '@/hooks/useWorkoutRecords';
 import { useWorkoutExercises, type WorkoutTier } from '@/hooks/useWorkoutPlans';
 import { CardRating } from '@/components/RecordCard';
+import { RestTimerPanel } from '@/components/RestTimerPanel';
+import { useRestTimer } from '@/hooks/useRestTimer';
 import { useWorkoutSessions, useSessionResults, useStartWorkoutSession, useSaveWorkoutSet, useCompleteWorkoutSession } from '@/hooks/useWorkoutSessions';
-import { sessionBlocks, sessionStats, priorResult, resultMap, setTargetLabel, type PlannedSet, type SessionResult } from '../../supabase/functions/_shared/workoutSession';
+import { sessionBlocks, sessionStats, priorResult, resultMap, setTargetLabel, remainingTrainingSteps, restAfterCompletion, type PlannedSet, type SessionResult } from '../../supabase/functions/_shared/workoutSession';
 import { formatLoadTarget, formatRest } from '../../supabase/functions/_shared/routineTargets';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
@@ -23,6 +25,7 @@ interface SetRowProps {
   previous?: SessionResult;
   disabled: boolean;
   finished: boolean;
+  recommended?: boolean;
   onSave: (slot: PlannedSet, weight: number | null, reps: number | null) => Promise<void>;
 }
 
@@ -41,7 +44,7 @@ const ExerciseBest: React.FC<{ name: string; unit: Unit }> = ({ name, unit }) =>
   </div>;
 };
 
-const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled, finished, onSave }) => {
+const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled, finished, recommended, onSave }) => {
   const weighted = slot.unit === 'lbs';
   const initialWeight = String(result?.current_weight ?? (weighted
     ? slot.targetWeight ?? previous?.current_weight ?? ''
@@ -59,7 +62,7 @@ const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled
   const label = slot.setType === 'top' ? 'Top' : slot.setType === 'backoff' ? 'Back-off' : 'Set';
   const target = [setTargetLabel(slot), weighted && slot.targetWeight != null ? formatLoadTarget(slot.exerciseName, slot.targetWeight) : null].filter(Boolean).join(' · ');
   return (
-    <div className={cn('rounded-md border p-3 space-y-2', result ? 'border-cyan/35 bg-cyan/5' : 'border-border/60')}>
+    <div className={cn('rounded-md border p-3 space-y-2', result ? 'border-cyan/35 bg-cyan/5' : recommended ? 'border-cyan/50' : 'border-border/60')}>
       <div className="flex justify-between gap-2">
         <div>
           <div className="text-sm font-semibold">{label} {slot.setIndex} <span className="text-xs font-normal text-muted-foreground">· {target}</span></div>
@@ -83,6 +86,7 @@ const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled
             value={reps} disabled={finished || disabled} onChange={e => setReps(e.target.value)} className="h-11 mt-1 tabular" />
         </div>}
         {!finished && <Button size="sm" className="h-11 shrink-0" disabled={disabled || !valid || !dirty}
+          aria-label={`${result && !dirty ? 'Logged' : result ? 'Update' : 'Log'} ${slot.exerciseName} ${label} ${slot.setIndex}`}
           onClick={() => void onSave(slot, amount, weighted ? count : null)}>
           {result && !dirty ? <><Check size={14} className="mr-1" />Logged</> : result ? 'Update' : 'Log'}
         </Button>}
@@ -96,6 +100,7 @@ const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled
 
 export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier }> = ({ planId, tier }) => {
   const [date, setDate] = useState(todayKey);
+  const [mode, setMode] = useState<'guided' | 'all'>('guided');
   const today = todayKey();
   const plans = useWorkoutExercises(planId, tier);
   const sessions = useWorkoutSessions(planId, tier);
@@ -114,13 +119,32 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
   const byKey = resultMap(results.data ?? []);
   const stats = sessionStats(slots, results.data ?? []);
   const finished = !!session?.completed_at;
+  const rest = useRestTimer(session?.id);
+  const completedKeys = new Set(byKey.keys());
+  const [next, following] = remainingTrainingSteps(blocks, completedKeys);
+  const isGuided = !!session && !finished && mode === 'guided';
 
   const saveSet = async (slot: PlannedSet, weight: number | null, reps: number | null) => {
-    try { await save.mutateAsync({ slot, weight, reps }); }
-    catch { toast.error('Could not save set. Your input is still here; try again.'); }
+    if (busy) return;
+    const alreadyLogged = completedKeys.has(slot.key);
+    const loggedAt = Date.now();
+    try {
+      await save.mutateAsync({ slot, weight, reps });
+      // Edits never start another timer. Undo clears any outstanding guidance.
+      if (weight === null) rest.clear();
+      else if (!alreadyLogged) {
+        const duration = restAfterCompletion(blocks, completedKeys, slot.key);
+        if (duration !== null) rest.start(duration, loggedAt);
+        else rest.clear();
+      }
+    } catch { toast.error('Could not save set. Your input is still here; try again.'); }
   };
   const setFinished = async (value: boolean) => {
-    try { await complete.mutateAsync(value); toast.success(value ? 'Workout saved' : 'Workout reopened'); }
+    try {
+      await complete.mutateAsync(value);
+      if (value) rest.clear();
+      toast.success(value ? 'Workout saved' : 'Workout reopened');
+    }
     catch { toast.error('Could not update workout'); }
   };
 
@@ -166,7 +190,52 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
       {session && <p className="text-xs text-muted-foreground">This session uses the routine saved when you started. Log each completed set; saved results resume automatically.</p>}
     </Card>
     {session && previousSession && prior.isError && <p className="text-xs text-muted-foreground">Previous-session results are unavailable. You can still log this workout.</p>}
-    {blocks.map((block, bi) => <section key={block.id ?? block.members[0].exercise.id} className={cn('space-y-3', block.id && 'rounded-lg border border-cyan/30 bg-cyan/5 p-3')}>
+    {session && !finished && <div className="flex gap-2">
+      <Button variant={isGuided ? 'default' : 'outline'} className={cn('flex-1', isGuided && 'bg-cyan text-background hover:bg-cyan-soft')}
+        disabled={busy} aria-pressed={isGuided} onClick={() => setMode('guided')}><Crosshair size={16} className="mr-2" />Guided</Button>
+      <Button variant={!isGuided ? 'default' : 'outline'} className="flex-1"
+        disabled={busy} aria-pressed={!isGuided} onClick={() => setMode('all')}><List size={16} className="mr-2" />All sets</Button>
+    </div>}
+    {session && !finished && next && <RestTimerPanel deadline={rest.deadline} remaining={rest.remaining}
+      nextExercise={next.slot.exerciseName} disabled={busy} onExtend={rest.add30} onClear={rest.clear} />}
+    {isGuided && next && (() => {
+      const { slot, block, blockIndex, memberIndex } = next;
+      const member = block.members[memberIndex];
+      const exercise = member.exercise;
+      const art = getExerciseArt(slot.exerciseName);
+      const saved = member.sets.map(s => byKey.get(s.key)) as Array<StoredRecord | undefined>;
+      const groupNumber = blocks.slice(0, blockIndex + 1).filter(b => b.id).length;
+      return <Card className="surface rounded-[3px] border-cyan/40 overflow-hidden">
+        {art && <img src={art} alt="" className="w-full aspect-[16/7] object-cover" />}
+        <div className="p-4 space-y-3">
+          <div>
+            <p className="font-display text-xs tracking-widest text-cyan">{block.id
+              ? `SUPERSET ${groupNumber} · ROUND ${slot.round}/${block.rounds} · EXERCISE ${memberIndex + 1}/${block.members.length}`
+              : `EXERCISE ${blockIndex + 1}/${blocks.length} · SET ${slot.round}/${member.sets.length}`}</p>
+            <h2 className="font-display text-2xl font-bold mt-1">{slot.exerciseName}</h2>
+            {block.id && <p className="text-sm text-muted-foreground mt-1">Alternate with {block.members.filter(m => m.exercise.id !== slot.exerciseId).map(m => m.exercise.exercise_name).join(' + ')}</p>}
+          </div>
+          {exercise.notes && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{exercise.notes}</p>}
+          <ExerciseBest name={exercise.exercise_name} unit={slot.unit} />
+          <CardRating exerciseName={exercise.exercise_name} unit={slot.unit} records={saved} userStats={userStats} />
+          <SessionSetRow key={session.id + ':' + slot.key} slot={slot} previous={priorResult(slot, prior.data ?? [])}
+            disabled={busy || (!!previousSession && prior.isLoading)} finished={false} recommended onSave={saveSet} />
+          {block.restSeconds != null && <p className="text-xs text-muted-foreground flex items-center gap-1"><Timer size={14} /> {block.id ? 'After round' : 'After set'}: {formatRest(block.restSeconds)}</p>}
+          {rest.deadline === null && <Button variant="outline" className="w-full" disabled={busy} onClick={() => rest.start(block.restSeconds && block.restSeconds > 0 ? block.restSeconds : 90)}>
+            <Timer size={15} className="mr-2" />Start {formatRest(block.restSeconds && block.restSeconds > 0 ? block.restSeconds : 90)} rest manually
+          </Button>}
+          {following && <div className="border-t border-border/50 pt-3 flex items-center gap-2 text-sm text-muted-foreground">
+            <ArrowRight size={15} className="text-cyan shrink-0" /><span>After this: <strong className="text-foreground">{following.slot.exerciseName}</strong> · {setTargetLabel(following.slot)}</span>
+          </div>}
+          <p className="text-xs text-muted-foreground">Need to change the order? Open All sets and log any set.</p>
+        </div>
+      </Card>;
+    })()}
+    {isGuided && !next && <Card className="surface p-4 border-cyan/30">
+      <p className="font-display font-semibold text-cyan">ALL SETS LOGGED</p>
+      <p className="text-sm text-muted-foreground mt-1">Finish your workout below, or open All sets to review and correct any result.</p>
+    </Card>}
+    {!isGuided && blocks.map((block, bi) => <section key={block.id ?? block.members[0].exercise.id} className={cn('space-y-3', block.id && 'rounded-lg border border-cyan/30 bg-cyan/5 p-3')}>
       {block.id && <header><p className="font-display text-sm tracking-widest text-cyan">SUPERSET {blocks.slice(0, bi + 1).filter(b => b.id).length} · {block.rounds} rounds</p>
         <p className="text-xs text-muted-foreground">Alternate exercises each round. Log in any order.</p></header>}
       {block.restSeconds != null && <p className="text-xs text-cyan flex items-center gap-1"><Timer size={14} /> Rest {block.id ? 'after round' : 'after set'}: {formatRest(block.restSeconds)}</p>}
@@ -184,7 +253,7 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
             <CardRating exerciseName={exercise.exercise_name} unit={sets[0]?.unit ?? 'lbs'} records={saved} userStats={userStats} />
             {session ? sets.map(slot => <SessionSetRow key={session.id + ':' + slot.key} slot={slot} result={byKey.get(slot.key)}
               previous={priorResult(slot, prior.data ?? [])} disabled={busy || (!!previousSession && prior.isLoading)}
-              finished={finished} onSave={saveSet} />)
+              finished={finished} recommended={!finished && slot.key === next?.slot.key} onSave={saveSet} />)
               : sets.map(slot => <p key={slot.key} className="text-sm text-muted-foreground">{slot.setType === 'top' ? 'Top' : slot.setType === 'backoff' ? 'Back-off' : 'Set'} {slot.setIndex} · {setTargetLabel(slot)}{slot.targetWeight != null && slot.unit === 'lbs' ? ` · ${formatLoadTarget(slot.exerciseName, slot.targetWeight)}` : ''}</p>)}
           </div>
         </Card>;

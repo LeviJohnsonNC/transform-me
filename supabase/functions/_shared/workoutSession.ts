@@ -114,3 +114,40 @@ export function setTargetLabel(slot: PlannedSet): string {
     ? `${slot.repsLow}–${slot.repsHigh}` : String(slot.repsLow);
   return slot.repsLow == null ? count : `${count} ${slot.unit === 'seconds' ? 'sec' : 'reps'}`;
 }
+
+export type SessionBlock = ReturnType<typeof sessionBlocks>[number];
+
+export interface TrainingStep {
+  slot: PlannedSet;
+  block: SessionBlock;
+  blockIndex: number;
+  memberIndex: number;
+}
+
+/** All unfinished slots in the frozen round-robin order. Saved sets are skipped,
+ * including sets the user logged ahead of schedule from the full workout. */
+export function remainingTrainingSteps(blocks: readonly SessionBlock[], completedKeys: ReadonlySet<string>): TrainingStep[] {
+  return blocks.flatMap((block, blockIndex) => block.sequence
+    .filter(slot => !completedKeys.has(slot.key))
+    .map(slot => ({ slot, block, blockIndex, memberIndex: block.members.findIndex(m => m.exercise.id === slot.exerciseId) })));
+}
+
+/** Called only after a new set has successfully persisted. Start a rest when
+ * this completes its round, regardless of which member was logged last.
+ * A completed session, an edit of an existing set, an unknown slot, and an
+ * unfinished round never start a timer. Null and zero mean no auto rest. */
+export function restAfterCompletion(
+  blocks: readonly SessionBlock[],
+  completedBefore: ReadonlySet<string>,
+  loggedKey: string,
+): number | null {
+  if (completedBefore.has(loggedKey)) return null;
+  const block = blocks.find(b => b.sequence.some(s => s.key === loggedKey));
+  const slot = block?.sequence.find(s => s.key === loggedKey);
+  if (!block || !slot || !block.restSeconds || block.restSeconds <= 0) return null;
+  const after = new Set(completedBefore);
+  after.add(loggedKey);
+  if (!remainingTrainingSteps(blocks, after).length) return null;
+  return block.sequence.filter(s => s.round === slot.round).every(s => after.has(s.key))
+    ? block.restSeconds : null;
+}
