@@ -31,6 +31,12 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - Additive migration creates sessions and slot identity plus owner-checked RPCs. Deploy before the new logger.
 - Guided next-set order, timers, structured assistance, RIR, and mid-session plan edits are not included yet.
 
+## Fourth slice: guided training and rest
+- Guided mode shows one recommended unfinished slot at a time in frozen round-robin order. All sets remains available for manual ordering, correction and undo; completed sessions show the overview.
+- Start an optional prescribed rest only after a newly saved set closes its round (standalone sets are one-member rounds). Do not start on edits, partial rounds, or after the final working set. Unspecified or zero rest never starts automatically.
+- Display an optional manual rest, extend by 30 seconds, skip, or continue. A per-session local deadline catches up when the browser is suspended or reopened. No reliable background audio/lock-screen notification is promised; the timer is device-local.
+- No new database schema required. Completed sets remain the source of truth for advancement, including out-of-order logging.
+
 ## Further session refinements
 - Create a session with a snapshot of the selected tier and ordered groups. Each scheduled set has a stable ID, set type, round and planned target, with independent actual weight/reps and status.
 - Do not invent multiple historical sets from one legacy summary record. Retain historical rows as legacy summaries; use a compatibility layer for PRs, ratings and history. Explicitly distinguish full session logs from summaries.
@@ -40,7 +46,7 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 
 ## Later
 - Suggest double-progression targets from comparable completed sets, with user acceptance before updating plans.
-- Add optional RIR, warmups, timers, estimated session time, and reliable volume/progression views.
+- Add optional RIR, warmups, estimated session time, and reliable volume/progression views.
 
 ## Acceptance and regression tests
 - Existing tiers and independent exercises still render; create/unpair stays scoped to the selected day and tier.
