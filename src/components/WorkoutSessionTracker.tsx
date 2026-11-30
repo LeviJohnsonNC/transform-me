@@ -99,7 +99,7 @@ const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled
           aria-label={`${result && !dirty ? 'Logged' : result ? 'Update' : 'Log'} ${slot.exerciseName} ${label} ${slot.setIndex}`}
           onClick={() => void onSave(slot, amount, weighted ? count : null, supportsRir ? rir : null)}>
           {result && !dirty ? <><Check size={14} className="mr-1" />Logged</> : result ? 'Update' : 'Log'}
-        </Button>}
+        </Button>
         {result && <Button variant="outline" size="icon" className="h-12 w-12 shrink-0" disabled={disabled}
           aria-label={`Undo ${slot.exerciseName} ${label} ${slot.setIndex}`}
           onClick={() => void onSave(slot, null, null, null)}><Undo2 size={16} /></Button>}

@@ -33,6 +33,7 @@ for (const engine of ['chromium', 'webkit']) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     try {
+      console.log(engine + ' ' + width + 'px: guided session');
       await page.goto(root);
       await selectRoutine(page);
       const first = page.getByRole('button', { name: 'Log Bench Press Top 1' });
@@ -64,6 +65,7 @@ for (const engine of ['chromium', 'webkit']) {
       await page.reload();
       await page.getByRole('button', { name: 'All sets' }).tap();
       assert.equal(await page.getByRole('button', { name: 'Two more reps', exact: true }).first().getAttribute('aria-pressed'), 'true');
+      console.log(engine + ' ' + width + 'px: routine editor');
       await page.getByRole('button', { name: 'SETTINGS', exact: true }).tap();
       await page.getByRole('button', { name: /Upper Push.*exercises/ }).tap();
       await fits(page, 'routine editor');
@@ -76,6 +78,7 @@ for (const engine of ['chromium', 'webkit']) {
       await fits(page, 'reorder');
       await page.getByRole('button', { name: 'Move block 2 up' }).tap();
       await page.getByRole('button', { name: 'Done', exact: true }).tap();
+      console.log(engine + ' ' + width + 'px: import preview');
       await page.getByRole('button', { name: 'Paste Workout' }).tap();
       await page.getByRole('button', { name: 'Load example' }).tap();
       await font(page.getByLabel('Workout text'));
@@ -88,6 +91,7 @@ for (const engine of ['chromium', 'webkit']) {
       await fits(page, 'import dialog');
       await touch(confirm, 'confirm import');
       await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      console.log(engine + ' ' + width + 'px: progression coach');
       await page.goto(root + '?screen=coach');
       // Resume state can retain the previous day/tier after navigating.
       if (!(await page.getByText('Progression coach', { exact: true }).isVisible())) {
