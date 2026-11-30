@@ -44,8 +44,13 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - Supersets follow round order with unequal set counts handled by skipping completed members. Rest begins after the final member of a round. Logging out of order remains possible.
 - Update read-only API plan/session/history/export payloads and progress calculations; never double count compatibility data.
 
+## Fifth slice: progression coaching
+- Review the latest finished session for the selected day/tier, after finishing or before starting a new workout. Standard, top and back-off phases are independent; compare only full phases at a uniform prescribed load.
+- Rep range: every set at the ceiling suggests a small increase. Fixed rep target: require two comparable sessions exceeding it by at least two reps. Repeat misses in at least half the sets in two comparable sessions suggest a small reduction. Otherwise hold. An unconfigured load may be initialized from a complete phase meeting its rep floor.
+- Skip unsupported modes (bodyweight, timed, assisted/negative, AMRAP), partial or mixed-load phases, stale or changed routines. Compare frozen structure, not imagined historical sets. Do not infer RIR from reps.
+- User reviews each proposed change, may adjust a small equipment-compatible increment (up to 10%), and explicitly confirms it. Recheck the latest session, actuals and plan at apply time and guard the row update with updated_at; RLS remains in force. No database migration or historical changes.
+
 ## Later
-- Suggest double-progression targets from comparable completed sets, with user acceptance before updating plans.
 - Add optional RIR, warmups, estimated session time, and reliable volume/progression views.
 
 ## Acceptance and regression tests

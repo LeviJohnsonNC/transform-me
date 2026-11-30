@@ -13,6 +13,7 @@ import { useLiftHistory } from '@/hooks/useWorkoutRecords';
 import { useWorkoutExercises, type WorkoutTier } from '@/hooks/useWorkoutPlans';
 import { CardRating } from '@/components/RecordCard';
 import { RestTimerPanel } from '@/components/RestTimerPanel';
+import { WorkoutProgressionCoach } from '@/components/WorkoutProgressionCoach';
 import { useRestTimer } from '@/hooks/useRestTimer';
 import { useWorkoutSessions, useSessionResults, useStartWorkoutSession, useSaveWorkoutSet, useCompleteWorkoutSession } from '@/hooks/useWorkoutSessions';
 import { sessionBlocks, sessionStats, priorResult, resultMap, setTargetLabel, remainingTrainingSteps, restAfterCompletion, type PlannedSet, type SessionResult } from '../../supabase/functions/_shared/workoutSession';
@@ -123,6 +124,11 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
   const completedKeys = new Set(byKey.keys());
   const [next, following] = remainingTrainingSteps(blocks, completedKeys);
   const isGuided = !!session && !finished && mode === 'guided';
+  // Only review the most recent finished workout, never an old session or an
+  // earlier workout while another session for this tier is active.
+  const latestSession = sessions.data?.[0];
+  const coachSource = date === today && latestSession?.completed_at && (!session || finished) ? latestSession : undefined;
+  const coachPrior = coachSource ? sessions.data?.find(s => s.session_date < coachSource.session_date) : undefined;
 
   const saveSet = async (slot: PlannedSet, weight: number | null, reps: number | null) => {
     if (busy) return;
@@ -189,6 +195,8 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
       {!session && !slots.length && <p className="text-sm text-muted-foreground">No exercises in this tier. Add them in Settings.</p>}
       {session && <p className="text-xs text-muted-foreground">This session uses the routine saved when you started. Log each completed set; saved results resume automatically.</p>}
     </Card>
+    {coachSource && plans.data && !plans.isError && <WorkoutProgressionCoach
+      key={coachSource.id} planId={planId} tier={tier} source={coachSource} previous={coachPrior} current={plans.data} busy={busy} />}
     {session && previousSession && prior.isError && <p className="text-xs text-muted-foreground">Previous-session results are unavailable. You can still log this workout.</p>}
     {session && !finished && <div className="flex gap-2">
       <Button variant={isGuided ? 'default' : 'outline'} className={cn('flex-1', isGuided && 'bg-cyan text-background hover:bg-cyan-soft')}
