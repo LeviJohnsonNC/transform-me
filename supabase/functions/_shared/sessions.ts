@@ -18,6 +18,7 @@ export interface RecordRow {
   session_id?: string | null;
   session_exercise_id?: string | null;
   set_index?: number | null;
+  rir?: number | null;
 }
 
 export interface SessionExercise {
@@ -33,6 +34,7 @@ export interface SessionExercise {
   session_id: string | null;
   session_exercise_id: string | null;
   set_index: number | null;
+  rir: number | null;
 }
 
 export interface Session {
@@ -91,6 +93,7 @@ export const groupSessions = (rows: RecordRow[], planNames: Record<string, strin
         session_id: r.session_id ?? null,
         session_exercise_id: r.session_exercise_id ?? null,
         set_index: r.set_index ?? null,
+        rir: r.rir ?? null,
       })),
     };
   });

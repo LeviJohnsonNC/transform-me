@@ -68,3 +68,35 @@ describe('conservative progression coaching', () => {
     expect(suggestedIncrement(15)).toBe(0.5);
   });
 });
+
+describe('effort-aware progression', () => {
+  const withRir = (e: SessionExercisePlan, reps: number[], rir: Array<number | null>) => {
+    const session = evidence(e, reps);
+    return { ...session, results: session.results.map((r, i) => ({ ...r, rir: rir[i] ?? null })) };
+  };
+  it('holds a topped-out range when any recorded set was near failure', () => {
+    const e = exercise();
+    const review = reviewProgression(withRir(e, [5, 11, 11, 11], [2, null, 1, 2]), [e])[1];
+    expect(review).toMatchObject({ kind: 'hold', rir: [null, 1, 2] });
+    expect(reviewProgression(withRir(e, [5, 11, 11, 11], [2, null, null, 2]), [e])[1].kind).toBe('increase');
+  });
+  it('uses two comfortable fixed-rep sessions without asking the lifter to exceed their reps', () => {
+    const e = exercise();
+    const comfortable = withRir(e, [5, 9, 9, 9], [2, null, null, null]);
+    expect(reviewProgression(comfortable, [e])[0].kind).toBe('hold');
+    expect(reviewProgression(comfortable, [e], comfortable)[0].kind).toBe('increase');
+    const nearLimit = withRir(e, [5, 9, 9, 9], [0, null, null, null]);
+    expect(reviewProgression(comfortable, [e], nearLimit)[0].kind).toBe('hold');
+  });
+  it('does not infer low strength from sets voluntarily stopped with reserve', () => {
+    const e = exercise();
+    const miss = withRir(e, [5, 8, 8, 9], [2, 3, null, null]);
+    expect(reviewProgression(miss, [e], miss)[1].kind).toBe('hold');
+  });
+  it('uses configured increments and avoids excessive equipment jumps', () => {
+    const e = exercise();
+    const latest = evidence(e, [5, 11, 11, 11]);
+    expect(reviewProgression(latest, [{ ...e, progression_increment: 2.5 }])[1]).toMatchObject({ kind: 'increase', suggestedWeight: 147.5 });
+    expect(reviewProgression(latest, [{ ...e, progression_increment: 20 }])[1]).toMatchObject({ kind: 'hold', suggestedWeight: null });
+  });
+});

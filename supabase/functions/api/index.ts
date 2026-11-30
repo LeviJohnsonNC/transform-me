@@ -172,7 +172,7 @@ const readEntries = (userId: string, from?: string, to?: string) =>
   });
 
 const LOG_COLUMNS =
-  'date_recorded, workout_plan_id, exercise_name, set_type, current_weight, actual_reps, previous_best, previous_best_reps, session_id, session_exercise_id, set_index';
+  'date_recorded, workout_plan_id, exercise_name, set_type, current_weight, actual_reps, previous_best, previous_best_reps, session_id, session_exercise_id, set_index, rir';
 
 /** Every set ever logged, oldest first. */
 const readLogs = (userId: string, from?: string, to?: string) =>

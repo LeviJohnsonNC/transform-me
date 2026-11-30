@@ -16,6 +16,7 @@ export interface SessionExercisePlan {
   target_weight?: number | null;
   backoff_target_weight?: number | null;
   rest_seconds?: number | null;
+  progression_increment?: number | null;
   notes?: string | null;
 }
 
@@ -42,7 +43,12 @@ export interface SessionResult {
   actual_reps: number | null;
   previous_best: number | null;
   previous_best_reps: number | null;
+  rir?: number | null;
 }
+
+/** A missing effort estimate is unknown, never zero or a guessed value. */
+export const normalizeRir = (value: number | null | undefined): number | null =>
+  value != null && Number.isInteger(value) && value >= 0 && value <= 4 ? value : null;
 
 export const setKey = (exerciseId: string, type: string, index: number) =>
   `${exerciseId}:${type}:${index}`;

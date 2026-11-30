@@ -1,4 +1,4 @@
-import { plannedSets, resultMap, sessionBlocks, type SessionExercisePlan, type SessionResult, type PlannedSet } from './workoutSession.ts';
+import { plannedSets, resultMap, sessionBlocks, normalizeRir, type SessionExercisePlan, type SessionResult, type PlannedSet } from './workoutSession.ts';
 import type { SetType } from './recordMath.ts';
 
 export interface ProgressionEvidence {
@@ -17,6 +17,7 @@ export interface ProgressionReview {
   currentWeight: number | null;
   observedWeight: number;
   reps: number[];
+  rir: Array<number | null>;
   low: number;
   high: number;
   suggestedWeight: number | null;
@@ -45,7 +46,7 @@ function observed(slots: readonly PlannedSet[], rows: readonly SessionResult[]) 
   if (!slots.length || actuals.some(r => !r || r.actual_reps == null || !Number.isInteger(r.actual_reps) || r.actual_reps < 1)) return null;
   const first = Number(actuals[0]!.current_weight);
   if (!Number.isFinite(first) || first <= 0 || actuals.some(r => Number(r!.current_weight) !== first)) return null;
-  return { weight: first, reps: actuals.map(r => r!.actual_reps!) };
+  return { weight: first, reps: actuals.map(r => r!.actual_reps!), rir: actuals.map(r => normalizeRir(r!.rir)) };
 }
 
 /** Defaults are modest, in recorded pounds (per dumbbell where applicable).
@@ -68,7 +69,7 @@ export function validProgressionWeight(review: ProgressionReview, weight: number
 const mostBelow = (reps: readonly number[], low: number) =>
   reps.filter(r => r < low).length >= Math.ceil(reps.length / 2);
 
-/** Deterministic double progression, not a claim about recovery or RIR.
+/** Deterministic double progression with optional self-reported effort, not an inference about recovery.
  * Only full, uniform-load phases with an explicit rep target are reviewed.
  * The source must be a finished session, enforced by the caller. */
 export function reviewProgression(
@@ -103,6 +104,10 @@ export function reviewProgression(
       const prior = priorExercise && (priorExercise[column] ?? null) === target
         ? observed(phaseSlots(priorExercise, setType), comparablePrevious!.results) : null;
       const priorAtTarget = prior?.weight === target ? prior : null;
+      const nearLimit = actual.rir.some(r => r != null && r <= 1);
+      const priorNearLimit = priorAtTarget?.rir.some(r => r != null && r <= 1) ?? false;
+      const comfortablyMet = (a: typeof actual) => a.reps.every(r => r >= low) && (a.rir.at(-1) ?? -1) >= 2 && !a.rir.some(r => r != null && r <= 1);
+      const missedWithReserve = (a: typeof actual) => a.reps.some((r, i) => r < low && (a.rir[i] ?? -1) >= 2);
       let kind: ProgressionKind = 'hold';
       let reason: string;
       let suggestedWeight: number | null = null;
@@ -112,13 +117,23 @@ export function reviewProgression(
         suggestedWeight = actual.weight;
         reason = 'Every set met the minimum reps at the same load. Save that load as your starting target.';
       } else if (high > low && actual.reps.every(r => r >= high)) {
+        if (nearLimit) {
+          reason = 'All sets reached the rep ceiling, but at least one was logged at 0–1 reps in reserve. Keep the load until it is more comfortable.';
+        } else {
+          kind = 'increase';
+          reason = actual.rir.at(-1) != null
+            ? 'Every set reached the rep ceiling, and the final set had at least two reps in reserve with no logged 0–1 RIR sets.'
+            : 'Every set reached the rep ceiling. Final-set effort is unknown; confirm you had enough reserve before increasing.';
+        }
+      } else if (high === low && !nearLimit && !priorNearLimit && priorAtTarget &&
+          ((actual.reps.every(r => r >= high + 2) && priorAtTarget.reps.every(r => r >= high + 2))
+            || (comfortablyMet(actual) && comfortablyMet(priorAtTarget)))) {
         kind = 'increase';
-        reason = 'Every planned set reached the top of the rep range at the prescribed load.';
-      } else if (high === low && actual.reps.every(r => r >= high + 2) &&
-          priorAtTarget?.reps.every(r => r >= high + 2)) {
-        kind = 'increase';
-        reason = 'All sets exceeded the fixed target by at least two reps in two comparable sessions.';
-      } else if (mostBelow(actual.reps, low) && priorAtTarget && mostBelow(priorAtTarget.reps, low)) {
+        reason = comfortablyMet(actual) && comfortablyMet(priorAtTarget)
+          ? 'Fixed targets met in two comparable sessions with at least two reps in reserve on both final sets and no logged 0–1 RIR sets.'
+          : 'All sets exceeded the fixed target by at least two reps in two comparable sessions.';
+      } else if (mostBelow(actual.reps, low) && priorAtTarget && mostBelow(priorAtTarget.reps, low)
+          && !missedWithReserve(actual) && !missedWithReserve(priorAtTarget)) {
         kind = 'reduce';
         reason = 'At least half the sets missed the minimum reps in two comparable sessions. Consider a lighter target or review recovery and technique.';
       } else if (actual.reps.some(r => r < low)) {
@@ -129,14 +144,21 @@ export function reviewProgression(
         reason = 'Minimum reps met. Build toward the top of the range on every set before increasing weight.';
       }
       if (target != null && (kind === 'increase' || kind === 'reduce')) {
-        const step = suggestedIncrement(target);
+        const configured = live.progression_increment ?? null;
+        const step = configured == null ? suggestedIncrement(target) : Number(configured);
+        // Avoid proposing an equipment jump above the existing 10% guardrail.
+        if (!Number.isFinite(step) || step <= 0 || step > target * 0.1 + 1e-8) {
+          kind = 'hold';
+          reason = 'The configured equipment increment exceeds a small safe adjustment for this load. Keep the target or review available increments.';
+        } else {
         const proposed = rounded(target + (kind === 'increase' ? step : -step));
         if (step > 0 && proposed > 0 && proposed <= 9999.99 && proposed !== target) suggestedWeight = proposed;
         else { kind = 'hold'; reason = 'No suitable small load adjustment is available. Review equipment and keep the current target for now.'; }
+        }
       }
       reviews.push({
         key: exercise.id + ':' + setType, exerciseId: exercise.id, exerciseName: exercise.exercise_name,
-        setType, column, kind, currentWeight: target, observedWeight: actual.weight, reps: actual.reps,
+        setType, column, kind, currentWeight: target, observedWeight: actual.weight, reps: actual.reps, rir: actual.rir,
         low, high, suggestedWeight, reason,
       });
     }
