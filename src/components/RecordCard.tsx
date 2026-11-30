@@ -21,6 +21,7 @@ import {
   type Unit,
 } from '@/lib/recordMath';
 import { toast } from 'sonner';
+import { formatRest, formatLoadTarget } from '../../supabase/functions/_shared/routineTargets';
 
 export interface RecordSet {
   setType: SetType;
@@ -29,6 +30,7 @@ export interface RecordSet {
   /** When the plan pins the rep count, the reps box shows it and cannot be edited. */
   fixedReps: number | null;
   existingRecord?: StoredRecord;
+  targetWeight?: number | null;
 }
 
 interface RecordCardProps {
@@ -38,6 +40,8 @@ interface RecordCardProps {
   subtitle: string;
   /** One entry per set type. A top set and its backoff share a card. */
   sets: RecordSet[];
+  notes?: string | null;
+  restSeconds?: number | null;
 }
 
 /**
@@ -45,7 +49,7 @@ interface RecordCardProps {
  * with its own header and a thumbnail of the same art — which read as two
  * exercises. Now the backoff is a second row inside the same card.
  */
-export const RecordCard: React.FC<RecordCardProps> = ({ exerciseName, workoutPlanId, subtitle, sets }) => {
+export const RecordCard: React.FC<RecordCardProps> = ({ exerciseName, workoutPlanId, subtitle, sets, notes, restSeconds }) => {
   const { data: userStats } = useUserStats();
   const unit = unitFor(exerciseName);
   const art = getExerciseArt(exerciseName);
@@ -100,6 +104,12 @@ export const RecordCard: React.FC<RecordCardProps> = ({ exerciseName, workoutPla
           </div>
         )}
 
+        {(notes || restSeconds != null) && (
+          <div className="mb-3 rounded-md border border-cyan/15 bg-cyan/5 p-3 space-y-1">
+            {restSeconds != null && <p className="text-xs text-cyan">Rest after set: {formatRest(restSeconds)}</p>}
+            {notes && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{notes}</p>}
+          </div>
+        )}
         {sets.map((set, i) => (
           <div key={set.setType} className={cn(i > 0 && 'mt-4 pt-4 border-t border-cyan/10')}>
             <SetEntry
@@ -253,6 +263,7 @@ const SetEntry: React.FC<SetEntryProps> = ({
         <div className="font-display text-[10px] tracking-[0.2em] text-cyan mb-2">{label.toUpperCase()}</div>
       )}
 
+      {unit === 'lbs' && set.targetWeight != null && <p className="text-xs text-cyan mb-2">Planned target: {formatLoadTarget(exerciseName, set.targetWeight)}</p>}
       <div className="flex items-baseline justify-between mb-3">
         <span className="font-display text-[10px] tracking-[0.2em] text-faint">PERSONAL BEST</span>
         <span className="font-display text-[20px] font-bold leading-none tabular">

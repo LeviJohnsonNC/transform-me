@@ -15,7 +15,9 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ProgressView } from '@/components/progress/ProgressView';
-import { groupWorkoutExercises } from '../../supabase/functions/_shared/workoutGroups';
+import { groupWorkoutExercises, groupRestSeconds } from '../../supabase/functions/_shared/workoutGroups';
+
+import { formatRest } from '../../supabase/functions/_shared/routineTargets';
 
 const TIER_OPTIONS: { value: WorkoutTier; label: string; ariaLabel: string }[] = [
   { value: 'minimum', label: 'MED', ariaLabel: 'Minimum effective dose' },
@@ -215,6 +217,7 @@ export const Records: React.FC = () => {
                 <header>
                   <h2 className="font-display text-sm tracking-wider text-cyan">SUPERSET {groups.slice(0, groupIndex + 1).filter(g => g.id).length}</h2>
                   <p className="text-xs text-muted-foreground">Alternate sets of these exercises</p>
+                  {groupRestSeconds(group.exercises) != null && <p className="text-xs text-cyan">Rest after round: {formatRest(groupRestSeconds(group.exercises)!)}</p>}
                 </header>
               )}
               {group.exercises.map(exercise => {
@@ -238,12 +241,14 @@ export const Records: React.FC = () => {
                     label: buildLabel(exercise, 'top'),
                     fixedReps: fixedRepsFor(exercise, 'top'),
                     existingRecord: toStored('top'),
+                    targetWeight: exercise.target_weight,
                   },
                   {
                     setType: 'backoff',
                     label: buildLabel(exercise, 'backoff'),
                     fixedReps: fixedRepsFor(exercise, 'backoff'),
                     existingRecord: toStored('backoff'),
+                    targetWeight: exercise.backoff_target_weight,
                   },
                 ]
               : [
@@ -252,6 +257,7 @@ export const Records: React.FC = () => {
                     label: buildLabel(exercise, 'standard'),
                     fixedReps: fixedRepsFor(exercise, 'standard'),
                     existingRecord: toStored('standard'),
+                    targetWeight: exercise.target_weight,
                   },
                 ];
 
@@ -262,6 +268,8 @@ export const Records: React.FC = () => {
                 workoutPlanId={selectedPlan?.id || ''}
                 subtitle={formatExercisePrescription(exercise)}
                 sets={sets}
+                notes={exercise.notes}
+                restSeconds={group.id ? null : exercise.rest_seconds}
               />
             );
               })}

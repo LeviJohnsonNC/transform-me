@@ -20,6 +20,9 @@ export interface WorkoutExercise {
   backoff_reps: number | null;
   backoff_reps_high: number | null;
   notes: string | null;
+  target_weight?: number | null;
+  backoff_target_weight?: number | null;
+  rest_seconds?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -36,7 +39,10 @@ interface AddExerciseData {
   backoff_sets?: number;
   backoff_reps?: number;
   backoff_reps_high?: number;
-  notes?: string;
+  notes?: string | null;
+  target_weight?: number | null;
+  backoff_target_weight?: number | null;
+  rest_seconds?: number | null;
 }
 
 interface UpdateExerciseData {
@@ -49,6 +55,9 @@ interface UpdateExerciseData {
   backoff_reps?: number | null;
   backoff_reps_high?: number | null;
   notes?: string | null;
+  target_weight?: number | null;
+  backoff_target_weight?: number | null;
+  rest_seconds?: number | null;
 }
 
 export const useWorkoutPlans = () => {
@@ -104,6 +113,7 @@ export const useAddExercise = () => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['workoutExercises', data.workout_plan_id] });
+      queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] });
     }
   });
 };
@@ -125,6 +135,7 @@ export const useUpdateExercise = () => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['workoutExercises', data.workout_plan_id] });
+      queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] });
     }
   });
 };
@@ -157,6 +168,34 @@ export const useUpdateSuperset = () => {
   });
 };
 
+export const useReorderExercises = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ workoutPlanId, tier, orderedIds }: { workoutPlanId: string; tier: WorkoutTier; orderedIds: string[] }) => {
+      const { error } = await supabase.rpc('reorder_workout_exercises', {
+        p_plan_id: workoutPlanId, p_tier: tier, p_ordered_ids: orderedIds,
+      });
+      if (error) throw error;
+    },
+    onSettled: (_data, _error, { workoutPlanId }) =>
+      queryClient.invalidateQueries({ queryKey: ['workoutExercises', workoutPlanId] }),
+  });
+};
+
+export const useCopyWorkoutTier = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ workoutPlanId, sourceTier, targetTier }: { workoutPlanId: string; sourceTier: WorkoutTier; targetTier: WorkoutTier }) => {
+      const { error } = await supabase.rpc('copy_workout_tier', {
+        p_plan_id: workoutPlanId, p_source_tier: sourceTier, p_target_tier: targetTier,
+      });
+      if (error) throw error;
+    },
+    onSettled: (_data, _error, { workoutPlanId }) =>
+      queryClient.invalidateQueries({ queryKey: ['workoutExercises', workoutPlanId] }),
+  });
+};
+
 export const useRemoveExercise = () => {
   const queryClient = useQueryClient();
 
@@ -179,6 +218,7 @@ export const useRemoveExercise = () => {
     onSuccess: (workoutPlanId) => {
       if (workoutPlanId) {
         queryClient.invalidateQueries({ queryKey: ['workoutExercises', workoutPlanId] });
+        queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] });
       }
     }
   });

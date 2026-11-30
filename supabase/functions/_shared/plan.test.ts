@@ -83,6 +83,15 @@ describe('shapePlan', () => {
     expect(days[0].tiers.minimum[0].superset_group_id).toBeNull();
   });
 
+  it('returns planned targets independently of logged results', () => {
+    const { days } = shapePlan(plans, [exercise({
+      target_weight: 170, backoff_target_weight: 145, rest_seconds: 180,
+    })], [log({ current_weight: 185 })]);
+    const e = days[0].tiers.good[0];
+    expect(e).toMatchObject({ target_weight: 170, backoff_target_weight: 145, rest_seconds: 180 });
+    expect(e.logged.standard.last?.weight).toBe(185);
+  });
+
   it('suggests the day after the most recent, wrapping round', () => {
     const next = (logs: LogRow[]) => shapePlan(plans, [], logs).next_in_rotation;
     expect(next([])).toBe(1);
