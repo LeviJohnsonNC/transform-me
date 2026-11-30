@@ -65,7 +65,7 @@ export const WeightliftingPlan: React.FC<WeightliftingPlanProps> = ({ onBack }) 
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="flex items-center p-4 max-w-lg mx-auto">
           <Button onClick={onBack} variant="ghost" size="icon" className="mr-3">
