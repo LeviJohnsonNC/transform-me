@@ -30,7 +30,7 @@ export const useSessionResults = (sessionId: string | undefined) =>
       const rows: SessionResult[] = [];
       for (let from = 0; ; from += 1000) {
         const { data, error } = await supabase.from('workout_records')
-          .select('session_exercise_id, set_type, set_index, exercise_name, current_weight, actual_reps, previous_best, previous_best_reps')
+          .select('session_exercise_id, set_type, set_index, exercise_name, current_weight, actual_reps, previous_best, previous_best_reps, rir')
           .eq('session_id', sessionId!).order('id').range(from, from + 999);
         if (error) throw error;
         rows.push(...(data ?? []));
@@ -60,11 +60,11 @@ export const useStartWorkoutSession = (planId: string, tier: WorkoutTier) => {
 export const useSaveWorkoutSet = (planId: string, sessionId: string | undefined) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ slot, weight, reps }: { slot: PlannedSet; weight: number | null; reps: number | null }) => {
+    mutationFn: async ({ slot, weight, reps, rir }: { slot: PlannedSet; weight: number | null; reps: number | null; rir?: number | null }) => {
       if (!sessionId) throw new Error('Start a workout first');
-      const { error } = await supabase.rpc('save_workout_session_set', {
+      const { error } = await supabase.rpc('save_workout_session_set_with_rir', {
         p_session_id: sessionId, p_exercise_id: slot.exerciseId, p_set_type: slot.setType,
-        p_set_index: slot.setIndex, p_weight: weight, p_actual_reps: reps,
+        p_set_index: slot.setIndex, p_weight: weight, p_actual_reps: reps, p_rir: rir ?? null,
       });
       if (error) throw error;
     },

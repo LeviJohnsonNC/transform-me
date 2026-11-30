@@ -48,7 +48,7 @@ export const PasteWorkout: React.FC<Props> = ({ planId, dayName, tier, existing,
       setPreview(null);
     }
   };
-  return <div className="min-h-screen bg-background pb-24">
+  return <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
     <header className="sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border/50">
       <div className="p-4 max-w-lg mx-auto flex items-center gap-3">
         <Button variant="ghost" size="icon" disabled={mutation.isPending} onClick={onClose} aria-label="Back to workout plan"><ArrowLeft size={20}/></Button>
@@ -74,10 +74,10 @@ export const PasteWorkout: React.FC<Props> = ({ planId, dayName, tier, existing,
         <label htmlFor="workout-paste" className="text-sm font-medium">Workout text</label>
         <textarea id="workout-paste" value={text} onChange={e => setInput(e.target.value)} rows={10} disabled={mutation.isPending}
           placeholder="Bench Press: 1x5 @ 170 lbs; backoff 3x9-11 @ 145 lbs; rest 180s"
-          className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono leading-relaxed"/>
+          className="block w-full rounded-md border border-input bg-background px-3 py-2 text-base font-mono leading-relaxed"/>
         <Button className="w-full" disabled={!text.trim() || mutation.isPending} onClick={review}>Review workout</Button>
       </Card>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive break-words">{error}</p>}
       {preview && <Card className="p-4 space-y-3">
         <h2 className="font-display font-semibold">Review import</h2>
         {!!preview.parsed.issues.length && <div role="alert" className="rounded-md border border-destructive/40 p-3 space-y-1">
@@ -96,8 +96,8 @@ export const PasteWorkout: React.FC<Props> = ({ planId, dayName, tier, existing,
         </div>)}
         <div className="space-y-2 border-t border-border/50 pt-3">
           <p className="text-sm font-medium">Save to {dayName} · {tierLabel}</p>
-          <label className="flex gap-2 items-start text-sm"><input type="radio" name="import-mode" checked={mode === 'append'} disabled={mutation.isPending} onChange={() => setMode('append')} className="mt-1"/> Append new exercises (keep existing)</label>
-          <label className="flex gap-2 items-start text-sm"><input type="radio" name="import-mode" checked={mode === 'replace'} disabled={mutation.isPending} onChange={() => setMode('replace')} className="mt-1"/> Replace this tier (update matching names and remove omitted exercises)</label>
+          <label className="flex min-h-11 gap-2 items-center text-sm"><input type="radio" name="import-mode" checked={mode === 'append'} disabled={mutation.isPending} onChange={() => setMode('append')} className="h-5 w-5 shrink-0"/> Append new exercises (keep existing)</label>
+          <label className="flex min-h-11 gap-2 items-center text-sm"><input type="radio" name="import-mode" checked={mode === 'replace'} disabled={mutation.isPending} onChange={() => setMode('replace')} className="h-5 w-5 shrink-0"/> Replace this tier (update matching names and remove omitted exercises)</label>
           {diff && <>
             <p className="text-xs text-muted-foreground">{diff.added.length} added · {diff.updated.length} updated · {diff.removed.length} removed</p>
             {!!diff.updated.length && <p className="text-xs">Update: {diff.updated.join(', ')}</p>}

@@ -55,8 +55,17 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - Append by default, or explicitly replace the selected tier; update exact matching names in place, never modify another tier or historical session/record. Reject duplicates and stale previews. Use a single owner-checked atomic RPC with a new migration.
 - The importer is deterministic, not an arbitrary-prose AI interpreter. Copy the formatting prompt or load the current routine as text; edit and review again before saving.
 
+## Seventh slice: effort-aware training and mobile-first polish
+- Optional per-set RIR, 0–4+; no default and no effort inferred for older sets. Tap the same value to clear. Timed work has no RIR control. Reps-only work can record it but load coaching remains limited to weighted phases.
+- A range topped at 0–1 recorded RIR holds the load. A fixed target can increase after two comparable sessions meeting the target with final-set RIR at least 2 and no recorded near-limit sets. Existing missing-RIR results fall back to the rep-based rule with an explicit caveat. Misses with known reserve do not trigger automatic reduction advice.
+- Optional equipment increment per exercise, with the existing 10% bound; copied into new tiers. Current routine imports preserve increments on matched exercises; the text format does not yet include increments.
+- Mobile: compact guided cards, actuals and effort above optional ratings, full-width log buttons, larger inputs/touch controls, safe-area-aware padding, wrapping and scrollable confirmation dialogs. Keep the all-sets view editable.
+- Apply the effort migration using the project's Lovable/Drizzle pipeline (mirrored under Supabase migrations), then refresh PostgREST. Redeploy the read-only api edge function to expose RIR in API history.
+
+- CI phone-width Chromium/WebKit checks and a physical iPhone acceptance checklist in docs/mobile-workout-checklist.md. Treat these as a gate for future workout work.
+
 ## Later
-- Add optional RIR, warmups, estimated session time, and reliable volume/progression views.
+- Add warmups, estimated session time, and reliable volume/progression views.
 
 ## Acceptance and regression tests
 - Existing tiers and independent exercises still render; create/unpair stays scoped to the selected day and tier.

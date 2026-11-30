@@ -8,7 +8,7 @@ async function readResults(sessionId: string): Promise<SessionResult[]> {
   const rows: SessionResult[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from('workout_records')
-      .select('session_exercise_id, set_type, set_index, exercise_name, current_weight, actual_reps, previous_best, previous_best_reps')
+      .select('session_exercise_id, set_type, set_index, exercise_name, current_weight, actual_reps, previous_best, previous_best_reps, rir')
       .eq('session_id', sessionId).order('id').range(from, from + 999);
     if (error) throw error;
     rows.push(...(data ?? []));
@@ -42,6 +42,7 @@ export const useApplyProgression = (planId: string, tier: WorkoutTier) => {
       ).find(r => r.key === review.key);
       if (!fresh || fresh.kind !== review.kind || fresh.currentWeight !== review.currentWeight ||
         fresh.observedWeight !== review.observedWeight || JSON.stringify(fresh.reps) !== JSON.stringify(review.reps) ||
+        JSON.stringify(fresh.rir) !== JSON.stringify(review.rir) || fresh.suggestedWeight !== review.suggestedWeight || fresh.reason !== review.reason ||
         !validProgressionWeight(fresh, weight)) throw new Error('The workout or target has changed. Refresh and review again.');
       const row = live.find(e => e.id === fresh.exerciseId);
       if (!row) throw new Error('Exercise no longer exists.');

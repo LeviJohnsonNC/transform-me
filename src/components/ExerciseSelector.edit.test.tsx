@@ -137,17 +137,18 @@ describe('editing an exercise', () => {
     fireEvent.change(screen.getByLabelText('Target weight'), { target: { value: '170' } });
     fireEvent.change(screen.getByLabelText('Back-off target weight'), { target: { value: '145' } });
     fireEvent.change(screen.getByLabelText('Rest seconds'), { target: { value: '180' } });
+    fireEvent.change(screen.getByLabelText('Weight increment'), { target: { value: '2.5' } });
     fireEvent.change(screen.getByLabelText('Technique notes'), { target: { value: 'Controlled lowering' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
     await waitFor(() => expect(updates).toHaveLength(1));
-    expect(updates[0].patch).toMatchObject({ target_weight: 170, backoff_target_weight: 145, rest_seconds: 180, notes: 'Controlled lowering' });
+    expect(updates[0].patch).toMatchObject({ target_weight: 170, backoff_target_weight: 145, rest_seconds: 180, progression_increment: 2.5, notes: 'Controlled lowering' });
   });
 
   it('starts from the saved values and discards them on cancel', async () => {
     renderSelector();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Bench Press' }));
     const inputs = screen.getAllByRole('spinbutton') as HTMLInputElement[];
-    expect(inputs.map((i) => i.value)).toEqual(['1', '5', '', '3', '8', '', '', '', '']);
+    expect(inputs.map((i) => i.value)).toEqual(['1', '5', '', '3', '8', '', '', '', '', '']);
 
     fireEvent.change(inputs[4], { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

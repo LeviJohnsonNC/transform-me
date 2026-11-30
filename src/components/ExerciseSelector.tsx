@@ -55,6 +55,7 @@ interface NewExercise {
   target_weight: number | null;
   backoff_target_weight: number | null;
   rest_seconds: number | null;
+  progression_increment: number | null;
   notes: string | null;
 }
 
@@ -71,23 +72,23 @@ const ExerciseFields: React.FC<{
     <div className="grid grid-cols-2 gap-3">
       <div>
         <Label className="text-xs">Sets (top set)</Label>
-        <Input type="number" min="1" max="10" value={value.sets}
-          onChange={(e) => onChange({ sets: parseInt(e.target.value) || 1 })}
-          className="mt-1 h-8 text-sm" />
+        <Input type="number" inputMode="numeric" min="1" max="10" value={value.sets || ''}
+          onChange={(e) => onChange({ sets: Number(e.target.value) })}
+          className="mt-1 h-11 text-base" />
       </div>
       <div>
         <Label className="text-xs">Reps</Label>
-        <Input type="number" min="1" max="100" value={value.reps}
-          onChange={(e) => onChange({ reps: parseInt(e.target.value) || 1 })}
-          className="mt-1 h-8 text-sm" />
+        <Input type="number" inputMode="numeric" min="1" max="100" value={value.reps || ''}
+          onChange={(e) => onChange({ reps: Number(e.target.value) })}
+          className="mt-1 h-11 text-base" />
       </div>
       <div>
         <Label className="text-xs">Reps High (optional, for range)</Label>
-        <Input type="number" min="0" max="100"
+        <Input type="number" inputMode="numeric" min="0" max="100"
           value={value.reps_high ?? ''}
           placeholder="e.g. 10"
           onChange={(e) => onChange({ reps_high: e.target.value ? parseInt(e.target.value) : null })}
-          className="mt-1 h-8 text-sm" />
+          className="mt-1 h-11 text-base" />
       </div>
     </div>
 
@@ -96,27 +97,27 @@ const ExerciseFields: React.FC<{
       <div className="grid grid-cols-3 gap-2 mt-1">
         <div>
           <Label className="text-xs text-muted-foreground">Sets</Label>
-          <Input type="number" min="0" max="10"
+          <Input type="number" inputMode="numeric" min="0" max="10"
             value={value.backoff_sets ?? ''}
             placeholder="0"
             onChange={(e) => onChange({ backoff_sets: e.target.value ? parseInt(e.target.value) : null })}
-            className="mt-1 h-8 text-sm" />
+            className="mt-1 h-11 text-base" />
         </div>
         <div>
           <Label className="text-xs text-muted-foreground">Reps</Label>
-          <Input type="number" min="0" max="100"
+          <Input type="number" inputMode="numeric" min="0" max="100"
             value={value.backoff_reps ?? ''}
             placeholder="0"
             onChange={(e) => onChange({ backoff_reps: e.target.value ? parseInt(e.target.value) : null })}
-            className="mt-1 h-8 text-sm" />
+            className="mt-1 h-11 text-base" />
         </div>
         <div>
           <Label className="text-xs text-muted-foreground">Reps High</Label>
-          <Input type="number" min="0" max="100"
+          <Input type="number" inputMode="numeric" min="0" max="100"
             value={value.backoff_reps_high ?? ''}
             placeholder=""
             onChange={(e) => onChange({ backoff_reps_high: e.target.value ? parseInt(e.target.value) : null })}
-            className="mt-1 h-8 text-sm" />
+            className="mt-1 h-11 text-base" />
         </div>
       </div>
     </div>
@@ -139,29 +140,36 @@ const ExerciseFields: React.FC<{
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label className="text-xs">{value.backoff_sets ? 'Top target' : 'Target'} · {weightLabel(exerciseName)}</Label>
-            <Input aria-label="Target weight" type="number" min="0" max="10000" step="any" value={value.target_weight ?? ''}
-              placeholder="Not set" onChange={e => onChange({ target_weight: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9" />
+            <Input aria-label="Target weight" type="number" inputMode="decimal" min="0" max="10000" step="any" value={value.target_weight ?? ''}
+              placeholder="Not set" onChange={e => onChange({ target_weight: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-11" />
           </div>
           {!!value.backoff_sets && (
             <div>
               <Label className="text-xs">Back-off target · {weightLabel(exerciseName)}</Label>
-              <Input aria-label="Back-off target weight" type="number" min="0" max="10000" step="any" value={value.backoff_target_weight ?? ''}
-                placeholder="Not set" onChange={e => onChange({ backoff_target_weight: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9" />
+              <Input aria-label="Back-off target weight" type="number" inputMode="decimal" min="0" max="10000" step="any" value={value.backoff_target_weight ?? ''}
+                placeholder="Not set" onChange={e => onChange({ backoff_target_weight: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-11" />
             </div>
           )}
         </div>
       )}
+      {unitFor(exerciseName) === 'lbs' && exerciseName.trim() && <div>
+        <Label className="text-xs">Weight increment (lbs)</Label>
+        <Input aria-label="Weight increment" type="number" inputMode="decimal" min="0.01" max="9999.99" step="0.01"
+          value={value.progression_increment ?? ''} placeholder="Automatic"
+          onChange={e => onChange({ progression_increment: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-11" />
+        <p className="mt-1 text-xs text-muted-foreground">Optional. Use your smallest available increase in this lift's weight convention, e.g. 2.5 lbs per dumbbell or 5 lbs total barbell load.</p>
+      </div>}
       <div>
         <Label className="text-xs">Rest (seconds)</Label>
-        <Input aria-label="Rest seconds" type="number" min="0" max="3600" step="1" value={value.rest_seconds ?? ''}
-          placeholder="e.g. 120" onChange={e => onChange({ rest_seconds: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9" />
+        <Input aria-label="Rest seconds" type="number" inputMode="numeric" min="0" max="3600" step="1" value={value.rest_seconds ?? ''}
+          placeholder="e.g. 120" onChange={e => onChange({ rest_seconds: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-11" />
         <p className="mt-1 text-xs text-muted-foreground">{grouped ? 'Rest after a superset round uses the longest member rest.' : 'Rest after each set. Leave blank for no prescribed rest.'}</p>
       </div>
       <div>
         <Label className="text-xs">Technique / notes</Label>
         <textarea aria-label="Technique notes" value={value.notes ?? ''} onChange={e => onChange({ notes: e.target.value })}
           placeholder="e.g. 5-second negatives, light band assistance, 1–2 reps in reserve"
-          rows={3} className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          rows={3} className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-base" />
       </div>
     </div>
   </>
@@ -175,6 +183,7 @@ function normalizeExerciseFields(exerciseName: string, value: ExerciseFieldValue
     backoff_sets: hasBackoff ? value.backoff_sets : null,
     backoff_reps: hasBackoff ? value.backoff_reps : null,
     backoff_reps_high: hasBackoff ? value.backoff_reps_high || null : null,
+    progression_increment: weighted ? value.progression_increment : null,
     target_weight: weighted ? value.target_weight : null,
     backoff_target_weight: weighted && hasBackoff ? value.backoff_target_weight : null,
     notes: value.notes?.trim() || null,
@@ -188,6 +197,7 @@ function validateExerciseFields(exerciseName: string, value: ExerciseFieldValues
   if (value.backoff_sets != null && (!Number.isInteger(value.backoff_sets) || value.backoff_sets < 1 || value.backoff_sets > 10 ||
       value.backoff_reps == null || value.backoff_reps < 1 || value.backoff_reps > 100)) return 'Enter valid back-off sets and reps.';
   if (value.backoff_reps_high != null && (value.backoff_reps_high < (value.backoff_reps ?? 1) || value.backoff_reps_high > 100)) return 'Back-off high reps must be at least the low reps and no more than 100.';
+  if (value.progression_increment != null && (!Number.isFinite(value.progression_increment) || value.progression_increment <= 0 || value.progression_increment > 9999.99 || Math.abs(value.progression_increment * 100 - Math.round(value.progression_increment * 100)) > 1e-6)) return 'Enter a positive weight increment with at most two decimal places.';
   return validateRoutineTargets(exerciseName, value);
 }
 
@@ -218,7 +228,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
     backoff_sets: null,
     backoff_reps: null,
     backoff_reps_high: null,
-    target_weight: null, backoff_target_weight: null, rest_seconds: null, notes: null,
+    target_weight: null, backoff_target_weight: null, rest_seconds: null, progression_increment: null, notes: null,
   });
 
   // The exercise being edited, and its fields as typed so far.
@@ -238,6 +248,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
       target_weight: exercise.target_weight ?? null,
       backoff_target_weight: exercise.backoff_target_weight ?? null,
       rest_seconds: exercise.rest_seconds ?? null,
+      progression_increment: exercise.progression_increment ?? null,
       notes: exercise.notes,
     });
   };
@@ -294,7 +305,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
         exercise_name: '', rep_type: 'fixed',
         sets: 3, reps: 10, reps_high: null,
         backoff_sets: null, backoff_reps: null, backoff_reps_high: null,
-        target_weight: null, backoff_target_weight: null, rest_seconds: null, notes: null,
+        target_weight: null, backoff_target_weight: null, rest_seconds: null, progression_increment: null, notes: null,
       });
       setCustomExerciseName('');
       setIsAddingExercise(false);
@@ -360,7 +371,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
     existing={exercises ?? []} catalog={EXERCISES} onClose={() => setShowImport(false)} />;
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="flex items-center p-4 max-w-lg mx-auto">
           <Button onClick={onBack} variant="ghost" size="icon" className="mr-3">
@@ -417,7 +428,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
             {reordering && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-muted-foreground">{groupIndex + 1} · {group.id ? 'Superset block' : group.exercises[0].exercise_name}</span>
-                <div className="flex gap-1">
+                <div className="flex gap-1 shrink-0">
                   <Button variant="outline" size="icon" aria-label={`Move block ${groupIndex + 1} up`} disabled={busy || groupIndex === 0} onClick={() => void moveGroup(groupIndex, groupIndex - 1)}><ArrowUp size={16} /></Button>
                   <Button variant="outline" size="icon" aria-label={`Move block ${groupIndex + 1} down`} disabled={busy || groupIndex === groups.length - 1} onClick={() => void moveGroup(groupIndex, groupIndex + 1)}><ArrowDown size={16} /></Button>
                 </div>
@@ -453,22 +464,23 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
             </Card>
           ) : (
             <Card key={exercise.id} className="bg-card/30 border-border/50 p-4">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0 break-words">
                   <h3 className="font-semibold">{exercise.exercise_name}</h3>
                   <p className="text-sm text-muted-foreground">
                     {formatExercisePrescription(exercise)}
                   </p>
                   {formatRoutineLoads(exercise.exercise_name, exercise) && <p className="mt-1 text-xs text-cyan">{formatRoutineLoads(exercise.exercise_name, exercise)}</p>}
+                  {exercise.progression_increment != null && <p className="mt-1 text-xs text-muted-foreground">Weight increment: {exercise.progression_increment} lbs</p>}
                   {!group.id && exercise.rest_seconds != null && <p className="mt-1 text-xs text-muted-foreground">Rest: {formatRest(exercise.rest_seconds)}</p>}
                   {exercise.notes && (
-                    <p className="text-xs text-muted-foreground/70 mt-1 italic">{exercise.notes}</p>
+                    <p className="text-xs text-muted-foreground/70 mt-1 italic break-words">{exercise.notes}</p>
                   )}
                 </div>
-                {reordering ? (group.id && <div className="flex gap-1">
+                {reordering ? (group.id && <div className="flex gap-1 shrink-0">
                   <Button variant="ghost" size="icon" aria-label={`Move ${exercise.exercise_name} earlier in superset`} disabled={busy || memberIndex === 0} onClick={() => void moveMember(groupIndex, memberIndex, memberIndex - 1)}><ArrowUp size={16} /></Button>
                   <Button variant="ghost" size="icon" aria-label={`Move ${exercise.exercise_name} later in superset`} disabled={busy || memberIndex === group.exercises.length - 1} onClick={() => void moveMember(groupIndex, memberIndex, memberIndex + 1)}><ArrowDown size={16} /></Button>
-                </div>) : <div className="flex">
+                </div>) : <div className="flex shrink-0">
                   <Button
                     disabled={busy}
                     onClick={() => startEditing(exercise)}
@@ -494,7 +506,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
               {!reordering && !group.id && standalone.some(other => other.id !== exercise.id) && (
                 <select
                   aria-label={`Superset ${exercise.exercise_name} with`}
-                  className="mt-3 w-full h-9 rounded-md border border-input bg-background px-2 text-sm"
+                  className="mt-3 w-full min-w-0 h-11 rounded-md border border-input bg-background px-2 text-base"
                   value=""
                   disabled={busy}
                   onChange={e => {
@@ -526,7 +538,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
                     setNewExercise(prev => ({ ...prev, exercise_name: e.target.value }));
                     setCustomExerciseName('');
                   }}
-                  className="w-full mt-1 h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  className="w-full mt-1 h-11 rounded-md border border-input bg-background px-3 text-base"
                 >
                   <option value="">-- Select --</option>
                   {EXERCISES.map((ex) => (

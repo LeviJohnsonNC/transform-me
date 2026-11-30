@@ -28,6 +28,7 @@ export interface ExerciseRow {
   target_weight?: number | null;
   backoff_target_weight?: number | null;
   rest_seconds?: number | null;
+  progression_increment?: number | null;
   sets: number;
   reps: number;
   reps_high: number | null;
@@ -48,6 +49,7 @@ export interface LogRow {
   session_id?: string | null;
   set_index?: number | null;
   session_exercise_id?: string | null;
+  rir?: number | null;
 }
 
 /** "3 sets × 8–12 reps", "1×5, then 3×8", "3 sets × AMRAP". */
@@ -108,6 +110,7 @@ export interface PlanExercise {
   target_weight: number | null;
   backoff_target_weight: number | null;
   rest_seconds: number | null;
+  progression_increment: number | null;
   prescription: string;
   sets: number;
   reps: number;
@@ -171,6 +174,7 @@ export const shapePlan = (
           target_weight: e.target_weight ?? null,
           backoff_target_weight: e.backoff_target_weight ?? null,
           rest_seconds: e.rest_seconds ?? null,
+          progression_increment: e.progression_increment ?? null,
           prescription: formatExercisePrescription({ ...e, rep_type: e.rep_type === 'amrap' ? 'amrap' : 'fixed' }),
           sets: e.sets,
           reps: e.reps,
@@ -223,7 +227,7 @@ export interface ExerciseSummary {
     next_level: number | null;
     next_threshold: number | null;
   } | null;
-  history?: Array<SetRef & { set_type: string; plan_day: string; tracking_kind: 'legacy_summary' | 'individual_set'; session_id: string | null; set_index: number | null }>;
+  history?: Array<SetRef & { set_type: string; plan_day: string; tracking_kind: 'legacy_summary' | 'individual_set'; session_id: string | null; set_index: number | null; rir: number | null }>;
 }
 
 /**
@@ -287,6 +291,7 @@ export const summarizeExercises = (
                 tracking_kind: r.session_id ? 'individual_set' as const : 'legacy_summary' as const,
                 session_id: r.session_id ?? null,
                 set_index: r.set_index ?? null,
+                rir: r.rir ?? null,
               })),
             }
           : {}),

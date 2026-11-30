@@ -5,7 +5,7 @@ import { render, fireEvent, screen, cleanup, waitFor } from '@testing-library/re
 import { todayKey } from '@/lib/dates';
 import type { SessionResult, PlannedSet } from '../../supabase/functions/_shared/workoutSession';
 
-const state = vi.hoisted(() => ({ rows: [] as SessionResult[], calls: [] as { slot: PlannedSet; weight: number | null; reps: number | null }[] }));
+const state = vi.hoisted(() => ({ rows: [] as SessionResult[], calls: [] as { slot: PlannedSet; weight: number | null; reps: number | null; rir?: number | null }[] }));
 vi.mock('@/hooks/useUserStats', () => ({ useUserStats: () => ({ data: undefined }) }));
 vi.mock('@/hooks/useWorkoutRecords', () => ({ useLiftHistory: () => ({ data: [] }) }));
 vi.mock('@/components/RecordCard', () => ({ CardRating: () => null }));
@@ -20,13 +20,13 @@ vi.mock('@/hooks/useWorkoutSessions', () => {
     useCompleteWorkoutSession: () => ({ isPending: false, mutateAsync: vi.fn() }),
     useSaveWorkoutSet: () => ({
       isPending: false,
-      mutateAsync: async (input: { slot: PlannedSet; weight: number; reps: number }) => {
+      mutateAsync: async (input: { slot: PlannedSet; weight: number; reps: number; rir?: number | null }) => {
         state.calls.push(input);
-        const { slot, weight, reps } = input;
+        const { slot, weight, reps, rir } = input;
         state.rows = state.rows.filter(r => !(r.session_exercise_id === slot.exerciseId && r.set_type === slot.setType && r.set_index === slot.setIndex));
         if (weight != null) state.rows.push({
           session_exercise_id: slot.exerciseId, exercise_name: slot.exerciseName, set_type: slot.setType, set_index: slot.setIndex,
-          current_weight: weight, actual_reps: reps, previous_best: null, previous_best_reps: null,
+          current_weight: weight, actual_reps: reps, previous_best: null, previous_best_reps: null, rir: rir ?? null,
         });
       },
     }),
@@ -42,10 +42,13 @@ describe('session set logging', () => {
     const view = render(<WorkoutSessionTracker planId="p1" tier="good" />);
     expect(screen.getByLabelText('Bench Press Top 1 actual reps')).toBeTruthy();
     expect(screen.queryByLabelText('Bench Press Back-off 1 actual reps')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Two more reps' }));
     fireEvent.click(screen.getByRole('button', { name: 'Log Bench Press Top 1' }));
     await waitFor(() => expect(screen.getByText('REST TIMER')).toBeTruthy());
+    expect(state.calls[0].rir).toBe(2);
     view.rerender(<WorkoutSessionTracker planId="p1" tier="good" />);
     expect(screen.getByLabelText('Bench Press Back-off 1 actual reps')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Two more reps' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByLabelText('Bench Press Top 1 actual reps')).toBeNull();
     expect(screen.getByRole('timer').textContent).toMatch(/^([23]):[0-5][0-9]$/);
     fireEvent.click(screen.getByRole('button', { name: 'Skip rest' }));
@@ -60,7 +63,7 @@ describe('session set logging', () => {
     fireEvent.change(first, { target: { value: '11' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log Bench Press Back-off 1' }));
     await waitFor(() => expect(state.calls).toHaveLength(1));
-    expect(state.calls[0]).toMatchObject({ slot: { setType: 'backoff', setIndex: 1 }, weight: 145, reps: 11 });
+    expect(state.calls[0]).toMatchObject({ slot: { setType: 'backoff', setIndex: 1 }, weight: 145, reps: 11, rir: null });
     const second = screen.getByLabelText('Bench Press Back-off 2 actual reps');
     fireEvent.change(second, { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log Bench Press Back-off 2' }));

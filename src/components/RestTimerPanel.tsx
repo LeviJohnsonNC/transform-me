@@ -24,12 +24,12 @@ export const RestTimerPanel: React.FC<Props> = ({ deadline, remaining, nextExerc
         </p>
         {nextExercise && <p className="text-sm text-muted-foreground mt-1 truncate">Next: {nextExercise}</p>}
       </div>
-      <div role="timer" aria-label="Rest time remaining" className="font-display text-4xl font-bold tabular text-cyan leading-none">{formatCountdown(remaining)}</div>
+      <div role="timer" aria-label="Rest time remaining" className="font-display text-3xl sm:text-4xl font-bold tabular text-cyan leading-none">{formatCountdown(remaining)}</div>
     </div>
     {done && <p role="status" className="text-sm">Ready when you are.</p>}
     <div className="flex gap-2">
-      <Button variant="outline" disabled={disabled} className="flex-1" onClick={onExtend}><Plus size={15} className="mr-1" />30 sec</Button>
-      <Button disabled={disabled} className="flex-1 bg-cyan text-background hover:bg-cyan-soft" onClick={onClear}><SkipForward size={15} className="mr-1" />{done ? 'Continue' : 'Skip rest'}</Button>
+      <Button variant="outline" disabled={disabled} className="flex-1 min-w-0 min-h-11" onClick={onExtend}><Plus size={15} className="mr-1" />30 sec</Button>
+      <Button disabled={disabled} className="flex-1 min-w-0 min-h-11 bg-cyan text-background hover:bg-cyan-soft" onClick={onClear}><SkipForward size={15} className="mr-1" />{done ? 'Continue' : 'Skip rest'}</Button>
     </div>
   </Card>;
 };

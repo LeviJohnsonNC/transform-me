@@ -32,14 +32,15 @@ const ReviewRow: React.FC<{
       <Icon size={18} className={review.kind === 'reduce' ? 'text-amber shrink-0' : 'text-cyan shrink-0'} />
       <div className="flex-1 min-w-0">
         <p className="text-xs text-muted-foreground">{phaseLabel[review.setType]} · {kindLabel[review.kind]}</p>
-        <h3 className="font-display font-semibold">{review.exerciseName}</h3>
+        <h3 className="font-display font-semibold break-words">{review.exerciseName}</h3>
       </div>
     </div>
     <p className="text-sm tabular">{formatLoadTarget(review.exerciseName, review.observedWeight)} · {review.reps.join(' / ')} reps
       <span className="text-muted-foreground text-xs"> · target {review.low === review.high ? review.low : `${review.low}–${review.high}`}</span></p>
+    {review.rir.some(r => r != null) && <p className="text-xs text-cyan">RIR by set: {review.rir.map(r => r == null ? '–' : r === 4 ? '4+' : r).join(' / ')}</p>}
     <p className="text-sm text-muted-foreground">{review.reason}</p>
     {review.suggestedWeight != null && <>
-      <div className="flex items-end gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 sm:items-end gap-2">
         <div className="flex-1 min-w-0">
           <label className="text-xs text-muted-foreground">Next target (lbs)</label>
           <Input type="number" inputMode="decimal" step="any" min="0.01" max="9999.99"
@@ -48,7 +49,7 @@ const ReviewRow: React.FC<{
         </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button disabled={busy || !valid} className="bg-cyan text-background hover:bg-cyan-soft">Review change</Button>
+            <Button disabled={busy || !valid} className="min-h-11 w-full bg-cyan text-background hover:bg-cyan-soft">Review change</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -95,10 +96,10 @@ export const WorkoutProgressionCoach: React.FC<{
       <TrendingUp className="text-cyan" size={20} />
       <div><h2 className="font-display font-semibold">Progression coach</h2><p className="text-xs text-muted-foreground">Based on completed workout · {source.session_date}</p></div>
     </div>
-    <p className="text-xs text-muted-foreground">Double progression compares actual sets with your rep targets. Review form, effort and recovery before changing a load. Nothing changes automatically.</p>
+    <p className="text-xs text-muted-foreground">Double progression compares actual sets with your rep targets and optional reps in reserve. Review form, effort and recovery before changing a load. Nothing changes automatically.</p>
     {actuals.isLoading || (previous?.completed_at && prior.isLoading) ? <p className="text-sm text-muted-foreground">Reviewing logged sets…</p>
       : actuals.isError ? <p className="text-sm text-muted-foreground">Results unavailable. Try reopening this workout.</p>
-      : reviews.length ? reviews.map(review => <ReviewRow key={source.id + ':' + review.key + ':' + review.kind + ':' + review.suggestedWeight + ':' + review.reps.join(',')}
+      : reviews.length ? reviews.map(review => <ReviewRow key={source.id + ':' + review.key + ':' + review.kind + ':' + review.suggestedWeight + ':' + review.reps.join(',') + ':' + review.rir.join(',')}
           review={review} busy={!!pending} onApply={applyTarget} />)
         : <p className="text-sm text-muted-foreground">No comparable targets to review. Incomplete, mixed-load, assisted, bodyweight, AMRAP or changed prescriptions are not used for load recommendations.</p>}
     {prior.isError && <p className="text-xs text-muted-foreground">Earlier results unavailable; recommendations requiring two sessions are withheld.</p>}

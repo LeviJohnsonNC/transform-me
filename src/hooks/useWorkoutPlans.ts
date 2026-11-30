@@ -25,6 +25,7 @@ export interface WorkoutExercise {
   target_weight?: number | null;
   backoff_target_weight?: number | null;
   rest_seconds?: number | null;
+  progression_increment?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -45,6 +46,7 @@ interface AddExerciseData {
   target_weight?: number | null;
   backoff_target_weight?: number | null;
   rest_seconds?: number | null;
+  progression_increment?: number | null;
 }
 
 interface UpdateExerciseData {
@@ -60,6 +62,7 @@ interface UpdateExerciseData {
   target_weight?: number | null;
   backoff_target_weight?: number | null;
   rest_seconds?: number | null;
+  progression_increment?: number | null;
 }
 
 export const useWorkoutPlans = () => {

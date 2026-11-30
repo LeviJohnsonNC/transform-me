@@ -77,7 +77,7 @@ export const Records: React.FC = () => {
 
   if (plansLoading) {
     return (
-      <div className="container mx-auto p-6 pb-24">
+      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-muted rounded w-1/3"></div>
           <div className="h-10 bg-muted rounded"></div>
@@ -93,7 +93,7 @@ export const Records: React.FC = () => {
       <SegmentedControl
         ariaLabel="Records view"
         className="mb-6"
-        segmentClassName="h-10 text-[12px] font-bold tracking-[0.18em]"
+        segmentClassName="h-11 text-[12px] font-bold tracking-[0.18em]"
         value={view}
         onChange={(v) => setView(v as 'log' | 'progress')}
         segments={[
@@ -106,7 +106,7 @@ export const Records: React.FC = () => {
 
   if (view === 'progress') {
     return (
-      <div className="container mx-auto p-6 pb-24">
+      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
         {header}
         <ProgressView planned={plannedNames} />
       </div>
@@ -115,7 +115,7 @@ export const Records: React.FC = () => {
 
   if (!plansWithExercises?.length) {
     return (
-      <div className="container mx-auto p-6 pb-24">
+      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
         {header}
         <div className="text-center py-8">
           <p className="text-muted-foreground mb-4">
@@ -130,7 +130,7 @@ export const Records: React.FC = () => {
   const showExercises = selectedDay !== null && selectedTier !== null;
 
   return (
-    <div className="container mx-auto p-6 pb-24">
+    <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       {header}
       
       <div className="mb-4">
@@ -147,7 +147,7 @@ export const Records: React.FC = () => {
           ariaLabel="Workout level"
           tone="cyan"
           className="mb-6"
-          segmentClassName="h-10 text-[13px] font-semibold tracking-[0.12em]"
+          segmentClassName="h-11 text-[13px] font-semibold tracking-[0.12em]"
           value={selectedTier}
           onChange={(v) => setSelectedTier(v as WorkoutTier)}
           segments={TIER_OPTIONS}
