@@ -57,7 +57,7 @@ const aliases: Record<string, string> = {
   'dumbbell lateral raises': 'Lateral Raise', 'db lateral raises': 'Lateral Raise',
   'skull crusher': 'Skull Crushers', 'pushups': 'Push-Ups', 'push-ups': 'Push-Ups',
 };
-const canonical = (name: string) => aliases[key(name)] ?? name.trim();
+const canonical = (name: string) => Object.prototype.hasOwnProperty.call(aliases, key(name)) ? aliases[key(name)] : name.trim();
 function resolveName(raw: string, known: readonly string[], existing: readonly string[]): string {
   const exactExisting = existing.find(n => key(n) === key(raw));
   if (exactExisting) return exactExisting;
