@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -289,7 +289,6 @@ export type Database = {
           backoff_reps: number | null
           backoff_reps_high: number | null
           backoff_sets: number | null
-          backoff_target_weight: number | null
           created_at: string
           exercise_name: string
           id: string
@@ -298,10 +297,7 @@ export type Database = {
           rep_type: string
           reps: number
           reps_high: number | null
-          rest_seconds: number | null
           sets: number
-          superset_group_id: string | null
-          target_weight: number | null
           tier: string
           updated_at: string
           workout_plan_id: string
@@ -310,7 +306,6 @@ export type Database = {
           backoff_reps?: number | null
           backoff_reps_high?: number | null
           backoff_sets?: number | null
-          backoff_target_weight?: number | null
           created_at?: string
           exercise_name: string
           id?: string
@@ -319,10 +314,7 @@ export type Database = {
           rep_type?: string
           reps: number
           reps_high?: number | null
-          rest_seconds?: number | null
           sets: number
-          superset_group_id?: string | null
-          target_weight?: number | null
           tier?: string
           updated_at?: string
           workout_plan_id: string
@@ -331,7 +323,6 @@ export type Database = {
           backoff_reps?: number | null
           backoff_reps_high?: number | null
           backoff_sets?: number | null
-          backoff_target_weight?: number | null
           created_at?: string
           exercise_name?: string
           id?: string
@@ -340,10 +331,7 @@ export type Database = {
           rep_type?: string
           reps?: number
           reps_high?: number | null
-          rest_seconds?: number | null
           sets?: number
-          superset_group_id?: string | null
-          target_weight?: number | null
           tier?: string
           updated_at?: string
           workout_plan_id?: string
@@ -385,45 +373,6 @@ export type Database = {
         }
         Relationships: []
       }
-      workout_sessions: {
-        Row: {
-          id: string
-          user_id: string
-          workout_plan_id: string
-          tier: string
-          session_date: string
-          plan_snapshot: Json
-          created_at: string
-          completed_at: string | null
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          workout_plan_id: string
-          tier: string
-          session_date: string
-          plan_snapshot: Json
-          created_at?: string
-          completed_at?: string | null
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          workout_plan_id?: string
-          tier?: string
-          session_date?: string
-          plan_snapshot?: Json
-          created_at?: string
-          completed_at?: string | null
-        }
-        Relationships: [{
-          foreignKeyName: "workout_sessions_workout_plan_id_fkey"
-          columns: ["workout_plan_id"]
-          isOneToOne: false
-          referencedRelation: "workout_plans"
-          referencedColumns: ["id"]
-        }]
-      }
       workout_records: {
         Row: {
           actual_reps: number | null
@@ -434,9 +383,6 @@ export type Database = {
           id: string
           previous_best: number | null
           previous_best_reps: number | null
-          session_id: string | null
-          session_exercise_id: string | null
-          set_index: number | null
           set_type: string
           updated_at: string
           user_id: string | null
@@ -451,9 +397,6 @@ export type Database = {
           id?: string
           previous_best?: number | null
           previous_best_reps?: number | null
-          session_id?: string | null
-          session_exercise_id?: string | null
-          set_index?: number | null
           set_type?: string
           updated_at?: string
           user_id?: string | null
@@ -468,22 +411,12 @@ export type Database = {
           id?: string
           previous_best?: number | null
           previous_best_reps?: number | null
-          session_id?: string | null
-          session_exercise_id?: string | null
-          set_index?: number | null
           set_type?: string
           updated_at?: string
           user_id?: string | null
           workout_plan_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "workout_records_session_owner_fkey"
-            columns: ["session_id", "user_id", "workout_plan_id", "date_recorded"]
-            isOneToOne: false
-            referencedRelation: "workout_sessions"
-            referencedColumns: ["id", "user_id", "workout_plan_id", "session_date"]
-          },
           {
             foreignKeyName: "workout_records_workout_plan_id_fkey"
             columns: ["workout_plan_id"]
@@ -498,30 +431,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      import_workout_tier: {
-        Args: { p_plan_id: string; p_tier: string; p_mode: string; p_exercises: Json; p_expected: Json }
-        Returns: number
-      }
-      start_workout_session: {
-        Args: { p_plan_id: string; p_tier: string; p_date: string }
-        Returns: string
-      }
-      save_workout_session_set: {
-        Args: { p_session_id: string; p_exercise_id: string; p_set_type: string; p_set_index: number; p_weight: number | null; p_actual_reps: number | null }
-        Returns: undefined
-      }
-      set_workout_session_completed: {
-        Args: { p_session_id: string; p_completed: boolean }
-        Returns: undefined
-      }
-      copy_workout_tier: {
-        Args: { p_plan_id: string; p_source_tier: string; p_target_tier: string }
-        Returns: undefined
-      }
-      reorder_workout_exercises: {
-        Args: { p_plan_id: string; p_tier: string; p_ordered_ids: string[] }
-        Returns: undefined
-      }
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
