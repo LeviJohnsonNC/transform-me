@@ -7,8 +7,9 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { todayKey } from '@/lib/dates';
 import { getExerciseArt } from '@/lib/exerciseArt';
-import { weightLabel, type StoredRecord } from '@/lib/recordMath';
+import { weightLabel, formatAmount, type StoredRecord, type Unit } from '@/lib/recordMath';
 import { useUserStats } from '@/hooks/useUserStats';
+import { useLiftHistory } from '@/hooks/useWorkoutRecords';
 import { useWorkoutExercises, type WorkoutTier } from '@/hooks/useWorkoutPlans';
 import { CardRating } from '@/components/RecordCard';
 import { useWorkoutSessions, useSessionResults, useStartWorkoutSession, useSaveWorkoutSet, useCompleteWorkoutSession } from '@/hooks/useWorkoutSessions';
@@ -25,12 +26,27 @@ interface SetRowProps {
   onSave: (slot: PlannedSet, weight: number | null, reps: number | null) => Promise<void>;
 }
 
+/** Keep the existing best-weight/rep convention, using all actual and legacy
+ * records, not the current plan targets. */
+const ExerciseBest: React.FC<{ name: string; unit: Unit }> = ({ name, unit }) => {
+  const { data } = useLiftHistory(name);
+  const best = data?.reduce<{ weight: number; reps: number | null } | null>((winner, row) =>
+    !winner || row.weight > winner.weight || (row.weight === winner.weight && (row.reps ?? 0) > (winner.reps ?? 0))
+      ? row : winner, null);
+  const amount = best ? formatAmount(best.weight, unit) : null;
+  return <div className="flex justify-between gap-2 items-center">
+    <span className="font-display text-[10px] tracking-[0.15em] text-faint">PERSONAL BEST · ALL SESSIONS</span>
+    <span className="font-display font-semibold text-cyan tabular">{best && amount
+      ? `${amount.value}${amount.suffix ? ' ' + amount.suffix : ''}${unit === 'lbs' && best.reps ? ' × ' + best.reps : ''}` : '—'}</span>
+  </div>;
+};
+
 const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled, finished, onSave }) => {
   const weighted = slot.unit === 'lbs';
   const initialWeight = String(result?.current_weight ?? (weighted
     ? slot.targetWeight ?? previous?.current_weight ?? ''
     : (slot.amrap ? previous?.current_weight : slot.repsLow ?? previous?.current_weight) ?? ''));
-  const initialReps = String(result?.actual_reps ?? (slot.amrap ? previous?.actual_reps : slot.repsLow ?? previous?.actual_reps) ?? '');
+  const initialReps = String(result ? result.actual_reps ?? '' : (slot.amrap ? previous?.actual_reps : slot.repsLow ?? previous?.actual_reps) ?? '');
   const [weight, setWeight] = useState(initialWeight);
   const [reps, setReps] = useState(initialReps);
   // Only reset when this slot's recorded values or initial suggestion change.
@@ -117,6 +133,16 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
   }
 
   return <div className="space-y-4">
+    {!!sessions.data?.some(s => s.session_date !== today) && <div>
+      <label htmlFor="session-date" className="text-xs text-muted-foreground">Recent workouts</label>
+      <select id="session-date" className="w-full h-10 mt-1 rounded-md border border-input bg-background px-2 text-sm"
+        disabled={busy} value={date} onChange={e => setDate(e.target.value)}>
+        <option value={today}>Today · {today}</option>
+        {sessions.data.filter(s => s.session_date !== today).map(s => <option key={s.id} value={s.session_date}>
+          {s.session_date} · {s.completed_at ? 'Finished' : 'Unfinished'}
+        </option>)}
+      </select>
+    </div>}
     {date !== today && <Button variant="outline" className="w-full" disabled={busy} onClick={() => setDate(today)}>Back to today</Button>}
     {date === today && unfinished && unfinished.id !== session?.id && <Button variant="outline" className="w-full" disabled={busy} onClick={() => setDate(unfinished.session_date)}>
       <RotateCcw size={14} className="mr-2" /> Resume unfinished workout · {unfinished.session_date}
@@ -139,6 +165,7 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
       {!session && !slots.length && <p className="text-sm text-muted-foreground">No exercises in this tier. Add them in Settings.</p>}
       {session && <p className="text-xs text-muted-foreground">This session uses the routine saved when you started. Log each completed set; saved results resume automatically.</p>}
     </Card>
+    {session && previousSession && prior.isError && <p className="text-xs text-muted-foreground">Previous-session results are unavailable. You can still log this workout.</p>}
     {blocks.map((block, bi) => <section key={block.id ?? block.members[0].exercise.id} className={cn('space-y-3', block.id && 'rounded-lg border border-cyan/30 bg-cyan/5 p-3')}>
       {block.id && <header><p className="font-display text-sm tracking-widest text-cyan">SUPERSET {blocks.slice(0, bi + 1).filter(b => b.id).length} · {block.rounds} rounds</p>
         <p className="text-xs text-muted-foreground">Alternate exercises each round. Log in any order.</p></header>}
@@ -153,8 +180,9 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
           </div>
           <div className="p-3 space-y-2">
             {exercise.notes && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{exercise.notes}</p>}
+            <ExerciseBest name={exercise.exercise_name} unit={sets[0]?.unit ?? 'lbs'} />
             <CardRating exerciseName={exercise.exercise_name} unit={sets[0]?.unit ?? 'lbs'} records={saved} userStats={userStats} />
-            {session ? sets.map(slot => <SessionSetRow key={slot.key} slot={slot} result={byKey.get(slot.key)}
+            {session ? sets.map(slot => <SessionSetRow key={session.id + ':' + slot.key} slot={slot} result={byKey.get(slot.key)}
               previous={priorResult(slot, prior.data ?? [])} disabled={busy || (!!previousSession && prior.isLoading)}
               finished={finished} onSave={saveSet} />)
               : sets.map(slot => <p key={slot.key} className="text-sm text-muted-foreground">{slot.setType === 'top' ? 'Top' : slot.setType === 'backoff' ? 'Back-off' : 'Set'} {slot.setIndex} · {setTargetLabel(slot)}{slot.targetWeight != null && slot.unit === 'lbs' ? ` · ${formatLoadTarget(slot.exerciseName, slot.targetWeight)}` : ''}</p>)}

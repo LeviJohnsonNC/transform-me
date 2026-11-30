@@ -478,6 +478,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "workout_records_session_owner_fkey"
+            columns: ["session_id", "user_id", "workout_plan_id", "date_recorded"]
+            isOneToOne: false
+            referencedRelation: "workout_sessions"
+            referencedColumns: ["id", "user_id", "workout_plan_id", "session_date"]
+          },
+          {
             foreignKeyName: "workout_records_workout_plan_id_fkey"
             columns: ["workout_plan_id"]
             isOneToOne: false

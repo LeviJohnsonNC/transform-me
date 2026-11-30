@@ -13,7 +13,7 @@ interface DataManagementProps {
 /**
  * Every table the app owns, with the column to page on. Mirrors the list in
  * `scripts/backup-and-audit.js` — an export that covers only some tables is not
- * a backup, and the previous version covered two of these nine.
+ * a backup, and the previous version covered two of these.
  *
  * `user_stats` is keyed on `user_id`, not `id`.
  */
@@ -122,7 +122,7 @@ export const DataManagement: React.FC<DataManagementProps> = ({ onBack }) => {
             {exporting ? 'EXPORTING' : 'EXPORT EVERYTHING'}
           </Button>
           <p className="text-[12px] text-muted-foreground mt-3 leading-relaxed">
-            Downloads all {TABLES.length} tables as JSON — habits, entries, workout plans and
+            Downloads all {TABLES.length} tables as JSON — habits, entries, workout plans, sessions and
             records, rewards and cycle progress.
           </p>
         </div>

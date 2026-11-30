@@ -48,7 +48,12 @@ export const useStartWorkoutSession = (planId: string, tier: WorkoutTier) => {
       if (error) throw error;
       return data;
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['workoutSessions', planId, tier] }),
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['workoutSessions', planId, tier] }),
+        qc.invalidateQueries({ queryKey: ['workoutSessionPlanIds'] }),
+      ]);
+    },
   });
 };
 
