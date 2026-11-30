@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Pencil, Plus, Trash2, Save, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Trash2, Save, ArrowUp, ArrowDown, ArrowUpDown, ClipboardPaste } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useWorkoutExercises, useAddExercise, useUpdateExercise, useRemoveExercise, useUpdateSuperset, useReorderExercises, useCopyWorkoutTier, WorkoutTier, WorkoutExercise, formatExercisePrescription } from '@/hooks/useWorkoutPlans';
 import { WorkoutPlan } from './DayPlanCard';
+import { PasteWorkout } from './PasteWorkout';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { groupWorkoutExercises, moveWorkoutItem, groupRestSeconds } from '../../supabase/functions/_shared/workoutGroups';
@@ -201,6 +202,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
   const reorder = useReorderExercises();
   const copyTier = useCopyWorkoutTier();
   const [reordering, setReordering] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const busy = reorder.isPending || updateSuperset.isPending || addExercise.isPending || removeExercise.isPending || updateExercise.isPending || copyTier.isPending;
   const groups = groupWorkoutExercises(exercises ?? []);
   const standalone = groups.filter(g => !g.id).flatMap(g => g.exercises);
@@ -354,6 +356,9 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
     );
   }
 
+  if (showImport) return <PasteWorkout planId={workoutPlan.id} dayName={workoutPlan.day_name} tier={selectedTier}
+    existing={exercises ?? []} catalog={EXERCISES} onClose={() => setShowImport(false)} />;
+
   return (
     <div className="min-h-screen bg-background pb-20">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border/50">
@@ -395,6 +400,8 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
           <Button size="sm" variant={reordering ? 'default' : 'outline'} disabled={busy || !!editingId || isAddingExercise || !groups.length}
             onClick={() => setReordering(v => !v)}><ArrowUpDown size={14} className="mr-2" />{reordering ? 'Done' : 'Reorder'}</Button>
         </div>
+        {!reordering && <Button variant="outline" className="w-full" disabled={busy || !!editingId || isAddingExercise || !exercises}
+          onClick={() => setShowImport(true)}><ClipboardPaste size={16} className="mr-2" /> Paste Workout</Button>}
         {!groups.length && !isAddingExercise && (
           <Card className="p-4 space-y-3">
             <p className="text-sm text-muted-foreground">This tier is empty. Start from another tier or build from scratch.</p>

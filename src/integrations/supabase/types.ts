@@ -498,6 +498,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      import_workout_tier: {
+        Args: { p_plan_id: string; p_tier: string; p_mode: string; p_exercises: Json; p_expected: Json }
+        Returns: number
+      }
       start_workout_session: {
         Args: { p_plan_id: string; p_tier: string; p_date: string }
         Returns: string

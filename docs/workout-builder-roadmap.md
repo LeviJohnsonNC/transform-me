@@ -50,6 +50,11 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - Skip unsupported modes (bodyweight, timed, assisted/negative, AMRAP), partial or mixed-load phases, stale or changed routines. Compare frozen structure, not imagined historical sets. Do not infer RIR from reps.
 - User reviews each proposed change, may adjust a small equipment-compatible increment (up to 10%), and explicitly confirms it. Recheck the latest session, actuals and plan at apply time and guard the row update with updated_at; RLS remains in force. No database migration or historical changes.
 
+## Sixth slice: Paste Workout
+- Paste a supported one-exercise-per-line text format from ChatGPT or notes. Validate every nonblank line and preview sets, loads, notes, supersets, and additions/updates/removals before confirming.
+- Append by default, or explicitly replace the selected tier; update exact matching names in place, never modify another tier or historical session/record. Reject duplicates and stale previews. Use a single owner-checked atomic RPC with a new migration.
+- The importer is deterministic, not an arbitrary-prose AI interpreter. Copy the formatting prompt or load the current routine as text; edit and review again before saving.
+
 ## Later
 - Add optional RIR, warmups, estimated session time, and reliable volume/progression views.
 

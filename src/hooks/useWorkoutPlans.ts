@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { WorkoutPlan } from '@/components/DayPlanCard';
+import type { ImportedExercise, ImportMode } from '../../supabase/functions/_shared/workoutImport';
+import type { Json } from '@/integrations/supabase/types';
 
 export type WorkoutTier = 'minimum' | 'good' | 'max';
 
@@ -193,6 +195,30 @@ export const useCopyWorkoutTier = () => {
     },
     onSettled: (_data, _error, { workoutPlanId }) =>
       queryClient.invalidateQueries({ queryKey: ['workoutExercises', workoutPlanId] }),
+  });
+};
+
+/** Atomic import with a stale-preview guard. */
+export const useImportWorkout = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ planId, tier, mode, exercises, expected }: {
+      planId: string; tier: WorkoutTier; mode: ImportMode; exercises: ImportedExercise[];
+      expected: Array<{ id: string; updated_at: string }>;
+    }) => {
+      const { data, error } = await supabase.rpc('import_workout_tier', {
+        p_plan_id: planId, p_tier: tier, p_mode: mode, p_exercises: exercises as unknown as Json,
+        p_expected: expected as unknown as Json,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSettled: async (_data, _error, { planId }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['workoutExercises', planId] }),
+        queryClient.invalidateQueries({ queryKey: ['allWorkoutExercises'] }),
+      ]);
+    },
   });
 };
 
