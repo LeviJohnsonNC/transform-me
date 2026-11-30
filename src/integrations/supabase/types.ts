@@ -295,7 +295,6 @@ export type Database = {
           id: string
           notes: string | null
           order_index: number
-          progression_increment: number | null
           rep_type: string
           reps: number
           reps_high: number | null
@@ -317,7 +316,6 @@ export type Database = {
           id?: string
           notes?: string | null
           order_index?: number
-          progression_increment?: number | null
           rep_type?: string
           reps: number
           reps_high?: number | null
@@ -339,7 +337,6 @@ export type Database = {
           id?: string
           notes?: string | null
           order_index?: number
-          progression_increment?: number | null
           rep_type?: string
           reps?: number
           reps_high?: number | null
@@ -398,7 +395,6 @@ export type Database = {
           id: string
           previous_best: number | null
           previous_best_reps: number | null
-          rir: number | null
           session_exercise_id: string | null
           session_id: string | null
           set_index: number | null
@@ -416,7 +412,6 @@ export type Database = {
           id?: string
           previous_best?: number | null
           previous_best_reps?: number | null
-          rir?: number | null
           session_exercise_id?: string | null
           session_id?: string | null
           set_index?: number | null
@@ -434,7 +429,6 @@ export type Database = {
           id?: string
           previous_best?: number | null
           previous_best_reps?: number | null
-          rir?: number | null
           session_exercise_id?: string | null
           session_id?: string | null
           set_index?: number | null
@@ -536,18 +530,6 @@ export type Database = {
       }
       reorder_workout_exercises: {
         Args: { p_ordered_ids: string[]; p_plan_id: string; p_tier: string }
-        Returns: undefined
-      }
-      save_workout_session_set_with_rir: {
-        Args: {
-          p_actual_reps: number | null
-          p_exercise_id: string
-          p_session_id: string
-          p_set_index: number
-          p_set_type: string
-          p_weight: number | null
-          p_rir: number | null
-        }
         Returns: undefined
       }
       save_workout_session_set: {
