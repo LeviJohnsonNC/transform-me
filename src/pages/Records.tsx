@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ProgressView } from '@/components/progress/ProgressView';
+import { groupWorkoutExercises } from '../../supabase/functions/_shared/workoutGroups';
 
 const TIER_OPTIONS: { value: WorkoutTier; label: string; ariaLabel: string }[] = [
   { value: 'minimum', label: 'MED', ariaLabel: 'Minimum effective dose' },
@@ -151,6 +152,7 @@ export const Records: React.FC = () => {
 
   const showTierSelector = selectedDay !== null;
   const showExercises = selectedDay !== null && selectedTier !== null;
+  const groups = groupWorkoutExercises(exercises ?? []);
 
   return (
     <div className="container mx-auto p-6 pb-24">
@@ -207,7 +209,15 @@ export const Records: React.FC = () => {
 
       {showExercises && !exercisesLoading && exercises?.length ? (
         <div className="space-y-4">
-          {exercises.map(exercise => {
+          {groups.map((group, groupIndex) => (
+            <section key={group.id ?? group.exercises[0].id} className={group.id ? 'space-y-3 rounded-lg border border-cyan/30 bg-cyan/5 p-3' : 'space-y-3'}>
+              {group.id && (
+                <header>
+                  <h2 className="font-display text-sm tracking-wider text-cyan">SUPERSET {groups.slice(0, groupIndex + 1).filter(g => g.id).length}</h2>
+                  <p className="text-xs text-muted-foreground">Alternate sets of these exercises</p>
+                </header>
+              )}
+              {group.exercises.map(exercise => {
             const hasBackoff = Boolean(exercise.backoff_sets && exercise.backoff_sets > 0);
             const toStored = (setType: string) => {
               const r = findRecord(exercise.exercise_name, setType);
@@ -254,7 +264,9 @@ export const Records: React.FC = () => {
                 sets={sets}
               />
             );
-          })}
+              })}
+            </section>
+          ))}
         </div>
       ) : null}
     </div>

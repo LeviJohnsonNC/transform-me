@@ -12,6 +12,8 @@ export interface WorkoutExercise {
   reps: number;
   rep_type: 'fixed' | 'amrap';
   order_index: number;
+  /** Shared only within this plan and tier. Null means standalone. */
+  superset_group_id?: string | null;
   tier: WorkoutTier;
   reps_high: number | null;
   backoff_sets: number | null;
@@ -124,6 +126,34 @@ export const useUpdateExercise = () => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['workoutExercises', data.workout_plan_id] });
     }
+  });
+};
+
+/** Link or unlink members together in one scoped database update. */
+export const useUpdateSuperset = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ workoutPlanId, tier, exerciseIds, groupId }: {
+      workoutPlanId: string;
+      tier: WorkoutTier;
+      exerciseIds: string[];
+      groupId: string | null;
+    }) => {
+      const ids = [...new Set(exerciseIds)];
+      if (ids.length < 2) throw new Error('Choose at least two exercises');
+      const { data, error } = await supabase
+        .from('workout_exercises')
+        .update({ superset_group_id: groupId })
+        .eq('workout_plan_id', workoutPlanId)
+        .eq('tier', tier)
+        .in('id', ids)
+        .select('id');
+      if (error) throw error;
+      if (data?.length !== ids.length) throw new Error('The routine changed; reload and try again');
+    },
+    onSettled: (_data, _error, variables) => {
+      return queryClient.invalidateQueries({ queryKey: ['workoutExercises', variables.workoutPlanId] });
+    },
   });
 };
 

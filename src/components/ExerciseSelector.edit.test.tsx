@@ -15,7 +15,7 @@ vi.mock('@/integrations/supabase/client', () => {
   const select = () => {
     const chain: Record<string, unknown> = {};
     chain.eq = () => chain;
-    chain.order = () => Promise.resolve({ data: rows, error: null });
+    chain.order = () => Promise.resolve({ data: rows.map(row => ({ ...row })), error: null });
     return chain;
   };
   return {
@@ -23,7 +23,21 @@ vi.mock('@/integrations/supabase/client', () => {
       from: () => ({
         select,
         update: (patch: Record<string, unknown>) => ({
-          eq: (_col: string, id: string) => ({
+          eq: (col: string, id: string) => ({
+            ...(col === 'workout_plan_id' ? {
+              eq: () => ({
+                in: (_key: string, ids: string[]) => ({
+                  select: () => {
+                    for (const member of ids) {
+                      updates.push({ id: member, patch });
+                      const row = rows.find(r => r.id === member);
+                      if (row) Object.assign(row, patch);
+                    }
+                    return Promise.resolve({ data: ids.map(id => ({ id })), error: null });
+                  },
+                }),
+              }),
+            } : {}),
             select: () => ({
               single: () => {
                 updates.push({ id, patch });
@@ -73,6 +87,22 @@ describe('editing an exercise', () => {
     await waitFor(() => expect(updates).toHaveLength(1));
     expect(updates[0].id).toBe('x1');
     expect(updates[0].patch).toMatchObject({ sets: 1, reps: 5, backoff_sets: 3, backoff_reps: 8, backoff_reps_high: 10 });
+  });
+
+  it('pairs two exercises and removes the grouping without altering prescriptions', async () => {
+    rows.push({ ...rows[0], id: 'x2', exercise_name: 'Hammer Curl', order_index: 1 });
+    renderSelector();
+    fireEvent.change(await screen.findByLabelText('Superset Bench Press with'), { target: { value: 'x2' } });
+    await waitFor(() => expect(updates).toHaveLength(2));
+    expect(updates[0].patch.superset_group_id).toBeTruthy();
+    expect(updates[1].patch).toEqual(updates[0].patch);
+    expect(await screen.findByText('SUPERSET 1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Unpair' }));
+    await waitFor(() => expect(updates).toHaveLength(4));
+    expect(updates.slice(2).map(u => u.patch)).toEqual([
+      { superset_group_id: null }, { superset_group_id: null },
+    ]);
+    await waitFor(() => expect(screen.queryByText('SUPERSET 1')).toBeNull());
   });
 
   it('starts from the saved values and discards them on cancel', async () => {
