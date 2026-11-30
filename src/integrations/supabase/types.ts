@@ -289,6 +289,7 @@ export type Database = {
           backoff_reps: number | null
           backoff_reps_high: number | null
           backoff_sets: number | null
+          backoff_target_weight: number | null
           created_at: string
           exercise_name: string
           id: string
@@ -297,7 +298,10 @@ export type Database = {
           rep_type: string
           reps: number
           reps_high: number | null
+          rest_seconds: number | null
           sets: number
+          superset_group_id: string | null
+          target_weight: number | null
           tier: string
           updated_at: string
           workout_plan_id: string
@@ -306,6 +310,7 @@ export type Database = {
           backoff_reps?: number | null
           backoff_reps_high?: number | null
           backoff_sets?: number | null
+          backoff_target_weight?: number | null
           created_at?: string
           exercise_name: string
           id?: string
@@ -314,7 +319,10 @@ export type Database = {
           rep_type?: string
           reps: number
           reps_high?: number | null
+          rest_seconds?: number | null
           sets: number
+          superset_group_id?: string | null
+          target_weight?: number | null
           tier?: string
           updated_at?: string
           workout_plan_id: string
@@ -323,6 +331,7 @@ export type Database = {
           backoff_reps?: number | null
           backoff_reps_high?: number | null
           backoff_sets?: number | null
+          backoff_target_weight?: number | null
           created_at?: string
           exercise_name?: string
           id?: string
@@ -331,7 +340,10 @@ export type Database = {
           rep_type?: string
           reps?: number
           reps_high?: number | null
+          rest_seconds?: number | null
           sets?: number
+          superset_group_id?: string | null
+          target_weight?: number | null
           tier?: string
           updated_at?: string
           workout_plan_id?: string
@@ -383,6 +395,9 @@ export type Database = {
           id: string
           previous_best: number | null
           previous_best_reps: number | null
+          session_exercise_id: string | null
+          session_id: string | null
+          set_index: number | null
           set_type: string
           updated_at: string
           user_id: string | null
@@ -397,6 +412,9 @@ export type Database = {
           id?: string
           previous_best?: number | null
           previous_best_reps?: number | null
+          session_exercise_id?: string | null
+          session_id?: string | null
+          set_index?: number | null
           set_type?: string
           updated_at?: string
           user_id?: string | null
@@ -411,6 +429,9 @@ export type Database = {
           id?: string
           previous_best?: number | null
           previous_best_reps?: number | null
+          session_exercise_id?: string | null
+          session_id?: string | null
+          set_index?: number | null
           set_type?: string
           updated_at?: string
           user_id?: string | null
@@ -418,7 +439,65 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "workout_records_session_owner_fkey"
+            columns: [
+              "session_id",
+              "user_id",
+              "workout_plan_id",
+              "date_recorded",
+            ]
+            isOneToOne: false
+            referencedRelation: "workout_sessions"
+            referencedColumns: [
+              "id",
+              "user_id",
+              "workout_plan_id",
+              "session_date",
+            ]
+          },
+          {
             foreignKeyName: "workout_records_workout_plan_id_fkey"
+            columns: ["workout_plan_id"]
+            isOneToOne: false
+            referencedRelation: "workout_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_sessions: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          plan_snapshot: Json
+          session_date: string
+          tier: string
+          user_id: string
+          workout_plan_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          plan_snapshot: Json
+          session_date: string
+          tier: string
+          user_id: string
+          workout_plan_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          plan_snapshot?: Json
+          session_date?: string
+          tier?: string
+          user_id?: string
+          workout_plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_sessions_workout_plan_id_fkey"
             columns: ["workout_plan_id"]
             isOneToOne: false
             referencedRelation: "workout_plans"
@@ -431,7 +510,47 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      copy_workout_tier: {
+        Args: {
+          p_plan_id: string
+          p_source_tier: string
+          p_target_tier: string
+        }
+        Returns: undefined
+      }
+      import_workout_tier: {
+        Args: {
+          p_exercises: Json
+          p_expected: Json
+          p_mode: string
+          p_plan_id: string
+          p_tier: string
+        }
+        Returns: number
+      }
+      reorder_workout_exercises: {
+        Args: { p_ordered_ids: string[]; p_plan_id: string; p_tier: string }
+        Returns: undefined
+      }
+      save_workout_session_set: {
+        Args: {
+          p_actual_reps: number
+          p_exercise_id: string
+          p_session_id: string
+          p_set_index: number
+          p_set_type: string
+          p_weight: number
+        }
+        Returns: undefined
+      }
+      set_workout_session_completed: {
+        Args: { p_completed: boolean; p_session_id: string }
+        Returns: undefined
+      }
+      start_workout_session: {
+        Args: { p_date: string; p_plan_id: string; p_tier: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

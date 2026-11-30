@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796067944633,
+      "tag": "0000_habit_entries_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796067961524,
+      "tag": "0001_workout_superset_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796067996351,
+      "tag": "0002_workout_routine_targets",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796068037180,
+      "tag": "0003_individual_workout_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796068078235,
+      "tag": "0004_import_workout_tier",
+      "breakpoints": true
+    }
+  ]
+}
