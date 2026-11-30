@@ -77,7 +77,7 @@ export const Records: React.FC = () => {
 
   if (plansLoading) {
     return (
-      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-muted rounded w-1/3"></div>
           <div className="h-10 bg-muted rounded"></div>
@@ -106,7 +106,7 @@ export const Records: React.FC = () => {
 
   if (view === 'progress') {
     return (
-      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
         {header}
         <ProgressView planned={plannedNames} />
       </div>
@@ -115,7 +115,7 @@ export const Records: React.FC = () => {
 
   if (!plansWithExercises?.length) {
     return (
-      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
         {header}
         <div className="text-center py-8">
           <p className="text-muted-foreground mb-4">
@@ -130,7 +130,7 @@ export const Records: React.FC = () => {
   const showExercises = selectedDay !== null && selectedTier !== null;
 
   return (
-    <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className="workout-mobile container mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       {header}
       
       <div className="mb-4">

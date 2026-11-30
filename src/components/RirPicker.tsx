@@ -14,7 +14,7 @@ export const RirPicker: React.FC<{
 }> = ({ value, onChange, disabled }) => (
   <fieldset disabled={disabled} className="min-w-0 space-y-1.5">
     <legend className="text-xs text-muted-foreground">Reps in reserve <span className="text-faint">(optional)</span></legend>
-    <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Reps in reserve">
+    <div className="grid grid-cols-5 gap-1" role="group" aria-label="Reps in reserve">
       {choices.map(choice => (
         <button type="button" key={choice.value} aria-label={choice.label} aria-pressed={value === choice.value}
           disabled={disabled} onClick={() => onChange(value === choice.value ? null : choice.value)}

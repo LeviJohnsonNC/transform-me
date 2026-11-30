@@ -62,6 +62,8 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - Mobile: compact guided cards, actuals and effort above optional ratings, full-width log buttons, larger inputs/touch controls, safe-area-aware padding, wrapping and scrollable confirmation dialogs. Keep the all-sets view editable.
 - Apply the effort migration using the project's Lovable/Drizzle pipeline (mirrored under Supabase migrations), then refresh PostgREST. Redeploy the read-only api edge function to expose RIR in API history.
 
+- CI phone-width Chromium/WebKit checks and a physical iPhone acceptance checklist in docs/mobile-workout-checklist.md. Treat these as a gate for future workout work.
+
 ## Later
 - Add warmups, estimated session time, and reliable volume/progression views.
 

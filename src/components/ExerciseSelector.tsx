@@ -371,7 +371,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({ workoutPlan,
     existing={exercises ?? []} catalog={EXERCISES} onClose={() => setShowImport(false)} />;
 
   return (
-    <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="flex items-center p-4 max-w-lg mx-auto">
           <Button onClick={onBack} variant="ghost" size="icon" className="mr-3">

@@ -52,7 +52,7 @@ export const DayPlanCard: React.FC<DayPlanCardProps> = ({ workoutPlan, onClick, 
           onClick={onClick}
           className="flex items-center flex-1 min-w-0 text-left"
         >
-          <div className="bg-primary/20 rounded-lg p-2 mr-3">
+          <div className="bg-primary/20 rounded-lg p-2 mr-2 shrink-0">
             <Dumbbell size={20} className="text-primary-neon" />
           </div>
           <div className="min-w-0">
@@ -66,7 +66,7 @@ export const DayPlanCard: React.FC<DayPlanCardProps> = ({ workoutPlan, onClick, 
                     if (e.key === 'Escape') setIsEditing(false);
                   }}
                   onBlur={handleSaveRename}
-                  className="h-7 text-sm"
+                  className="h-11 text-base"
                   autoFocus
                 />
               </div>
@@ -84,11 +84,12 @@ export const DayPlanCard: React.FC<DayPlanCardProps> = ({ workoutPlan, onClick, 
         </button>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-1 ml-2">
+        <div className="flex shrink-0 items-center gap-1 ml-2">
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            aria-label={`Rename ${workoutPlan.day_name}`}
+            className="h-11 w-11"
             onClick={(e) => {
               e.stopPropagation();
               setEditName(workoutPlan.day_name);
@@ -103,7 +104,8 @@ export const DayPlanCard: React.FC<DayPlanCardProps> = ({ workoutPlan, onClick, 
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                aria-label={`Delete ${workoutPlan.day_name}`}
+                className="h-11 w-11"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Trash2 size={14} className="text-destructive" />

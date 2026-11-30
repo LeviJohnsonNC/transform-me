@@ -48,7 +48,7 @@ export const PasteWorkout: React.FC<Props> = ({ planId, dayName, tier, existing,
       setPreview(null);
     }
   };
-  return <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
+  return <div className="workout-mobile min-h-screen bg-background pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
     <header className="sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border/50">
       <div className="p-4 max-w-lg mx-auto flex items-center gap-3">
         <Button variant="ghost" size="icon" disabled={mutation.isPending} onClick={onClose} aria-label="Back to workout plan"><ArrowLeft size={20}/></Button>

@@ -39,6 +39,7 @@ export const DaySelector: React.FC<DaySelectorProps> = ({ selectedDay, onDaySele
       </div>
       <SegmentedControl
         ariaLabel="Workout day"
+        className={workoutPlans.length > 5 ? 'many-workout-days' : undefined}
         value={selectedDay}
         onChange={onDaySelect}
         segmentClassName="h-[46px] text-[18px] font-bold tabular"

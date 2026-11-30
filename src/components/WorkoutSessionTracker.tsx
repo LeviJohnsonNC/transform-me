@@ -68,7 +68,7 @@ const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled
   const label = slot.setType === 'top' ? 'Top' : slot.setType === 'backoff' ? 'Back-off' : 'Set';
   const target = [setTargetLabel(slot), weighted && slot.targetWeight != null ? formatLoadTarget(slot.exerciseName, slot.targetWeight) : null].filter(Boolean).join(' · ');
   return (
-    <div className={cn('min-w-0 rounded-md border p-3 space-y-2', result ? 'border-cyan/35 bg-cyan/5' : recommended ? 'border-cyan/50' : 'border-border/60')}>
+    <div className={cn('min-w-0 rounded-md border p-2 sm:p-3 space-y-2', result ? 'border-cyan/35 bg-cyan/5' : recommended ? 'border-cyan/50' : 'border-border/60')}>
       <div className="flex justify-between gap-2">
         <div className="min-w-0 break-words">
           <div className="text-sm font-semibold">{label} {slot.setIndex} <span className="text-xs font-normal text-muted-foreground">· {target}</span></div>
@@ -192,7 +192,7 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
           <p className="text-sm text-muted-foreground">{date}</p></div>
         <Dumbbell className="text-cyan" size={22} />
       </div>
-      <div className="flex justify-between items-end">
+      <div className="flex flex-wrap gap-2 justify-between items-end">
         <div><p className="text-xs text-muted-foreground">Sets logged</p><p className="text-2xl font-display font-bold tabular">{stats.completed}/{stats.total}</p></div>
         <div className="text-right"><p className="text-xs text-muted-foreground">Logged load × reps</p><p className="text-xl font-display font-bold tabular">{Math.round(stats.loadReps).toLocaleString()} lbs</p></div>
       </div>
@@ -238,7 +238,7 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
           <SessionSetRow key={session.id + ':' + slot.key} slot={slot} previous={priorResult(slot, prior.data ?? [])}
             disabled={busy || (!!previousSession && prior.isLoading)} finished={false} recommended onSave={saveSet} />
           <details className="rounded-md border border-border/50 p-2">
-            <summary className="min-h-10 flex items-center cursor-pointer text-sm text-muted-foreground">Personal best &amp; strength rating</summary>
+            <summary className="py-3 cursor-pointer text-sm text-muted-foreground">Personal best &amp; strength rating</summary>
             <div className="space-y-2"><ExerciseBest name={exercise.exercise_name} unit={slot.unit} />
               <CardRating exerciseName={exercise.exercise_name} unit={slot.unit} records={saved} userStats={userStats} /></div>
           </details>
@@ -257,7 +257,7 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
       <p className="font-display font-semibold text-cyan">ALL SETS LOGGED</p>
       <p className="text-sm text-muted-foreground mt-1">Finish your workout below, or open All sets to review and correct any result.</p>
     </Card>}
-    {!isGuided && blocks.map((block, bi) => <section key={block.id ?? block.members[0].exercise.id} className={cn('space-y-3', block.id && 'rounded-lg border border-cyan/30 bg-cyan/5 p-3')}>
+    {!isGuided && blocks.map((block, bi) => <section key={block.id ?? block.members[0].exercise.id} className={cn('space-y-3', block.id && 'rounded-lg border border-cyan/30 bg-cyan/5 p-2 sm:p-3')}>
       {block.id && <header><p className="font-display text-sm tracking-widest text-cyan">SUPERSET {blocks.slice(0, bi + 1).filter(b => b.id).length} · {block.rounds} rounds</p>
         <p className="text-xs text-muted-foreground">Alternate exercises each round. Log in any order.</p></header>}
       {block.restSeconds != null && <p className="text-xs text-cyan flex items-center gap-1"><Timer size={14} /> Rest {block.id ? 'after round' : 'after set'}: {formatRest(block.restSeconds)}</p>}
@@ -269,7 +269,7 @@ export const WorkoutSessionTracker: React.FC<{ planId: string; tier: WorkoutTier
             {art ? <img src={art} alt="" loading="lazy" className="h-14 w-20 object-cover rounded-sm" /> : <Dumbbell className="text-cyan" size={24} />}
             <div className="min-w-0"><h3 className="font-display font-semibold">{exercise.exercise_name}</h3><p className="text-xs text-muted-foreground">{sets.length} working sets</p></div>
           </div>
-          <div className="p-3 space-y-2">
+          <div className="p-2 sm:p-3 space-y-2">
             {exercise.notes && <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">{exercise.notes}</p>}
             <ExerciseBest name={exercise.exercise_name} unit={sets[0]?.unit ?? 'lbs'} />
             <CardRating exerciseName={exercise.exercise_name} unit={sets[0]?.unit ?? 'lbs'} records={saved} userStats={userStats} />

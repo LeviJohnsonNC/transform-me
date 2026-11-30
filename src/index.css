@@ -507,3 +507,7 @@
     scroll-margin-block: 96px;
   }
 }
+
+@media (max-width: 359px) {
+  .workout-mobile .many-workout-days { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
