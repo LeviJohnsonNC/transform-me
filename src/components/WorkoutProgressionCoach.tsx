@@ -98,7 +98,7 @@ export const WorkoutProgressionCoach: React.FC<{
     <p className="text-xs text-muted-foreground">Double progression compares actual sets with your rep targets. Review form, effort and recovery before changing a load. Nothing changes automatically.</p>
     {actuals.isLoading || (previous?.completed_at && prior.isLoading) ? <p className="text-sm text-muted-foreground">Reviewing logged sets…</p>
       : actuals.isError ? <p className="text-sm text-muted-foreground">Results unavailable. Try reopening this workout.</p>
-      : reviews.length ? reviews.map(review => <ReviewRow key={source.id + ':' + review.key + ':' + review.kind}
+      : reviews.length ? reviews.map(review => <ReviewRow key={source.id + ':' + review.key + ':' + review.kind + ':' + review.suggestedWeight + ':' + review.reps.join(',')}
           review={review} busy={!!pending} onApply={applyTarget} />)
         : <p className="text-sm text-muted-foreground">No comparable targets to review. Incomplete, mixed-load, assisted, bodyweight, AMRAP or changed prescriptions are not used for load recommendations.</p>}
     {prior.isError && <p className="text-xs text-muted-foreground">Earlier results unavailable; recommendations requiring two sessions are withheld.</p>}
