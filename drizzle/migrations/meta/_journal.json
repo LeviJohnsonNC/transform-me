@@ -43,6 +43,13 @@
       "when": 1796068078236,
       "tag": "0005_workout_effort",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796072731056,
+      "tag": "0006_workout_effort",
+      "breakpoints": true
     }
   ]
 }
