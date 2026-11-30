@@ -43,12 +43,12 @@ describe('session set logging', () => {
     expect(screen.getByText('0/4')).toBeTruthy();
     const first = screen.getByLabelText('Bench Press Back-off 1 actual reps');
     fireEvent.change(first, { target: { value: '11' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Log', exact: true })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Log$/ })[1]);
     await waitFor(() => expect(state.calls).toHaveLength(1));
     expect(state.calls[0]).toMatchObject({ slot: { setType: 'backoff', setIndex: 1 }, weight: 145, reps: 11 });
     const second = screen.getByLabelText('Bench Press Back-off 2 actual reps');
     fireEvent.change(second, { target: { value: '10' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Log', exact: true })[2]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Log$/ })[2]);
     await waitFor(() => expect(state.calls).toHaveLength(2));
     expect(state.calls[1]).toMatchObject({ slot: { setType: 'backoff', setIndex: 2 }, weight: 145, reps: 10 });
     view.unmount();
