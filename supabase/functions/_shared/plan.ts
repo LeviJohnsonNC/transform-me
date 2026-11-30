@@ -45,6 +45,9 @@ export interface LogRow {
   set_type: string | null;
   current_weight: number;
   actual_reps: number | null;
+  session_id?: string | null;
+  set_index?: number | null;
+  session_exercise_id?: string | null;
 }
 
 /** "3 sets × 8–12 reps", "1×5, then 3×8", "3 sets × AMRAP". */
@@ -220,7 +223,7 @@ export interface ExerciseSummary {
     next_level: number | null;
     next_threshold: number | null;
   } | null;
-  history?: Array<SetRef & { set_type: string; plan_day: string }>;
+  history?: Array<SetRef & { set_type: string; plan_day: string; tracking_kind: 'legacy_summary' | 'individual_set'; session_id: string | null; set_index: number | null }>;
 }
 
 /**
@@ -281,6 +284,9 @@ export const summarizeExercises = (
                 ...setRef(r),
                 set_type: setType(r),
                 plan_day: planNames[r.workout_plan_id] ?? 'Unknown',
+                tracking_kind: r.session_id ? 'individual_set' as const : 'legacy_summary' as const,
+                session_id: r.session_id ?? null,
+                set_index: r.set_index ?? null,
               })),
             }
           : {}),

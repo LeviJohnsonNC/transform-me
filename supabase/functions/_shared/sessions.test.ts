@@ -53,6 +53,17 @@ describe('groupSessions', () => {
   });
 });
 
+describe('individual-set history', () => {
+  it('preserves legacy rows and identifies each independently logged set', () => {
+    const [day] = groupSessions([row({}), row({ session_id: 's', session_exercise_id: 'e', set_index: 1 }),
+      row({ session_id: 's', session_exercise_id: 'e', set_index: 2, actual_reps: 4 })], {});
+    expect(day.exercises.map(e => [e.tracking_kind, e.set_index])).toEqual([
+      ['legacy_summary', null], ['individual_set', 1], ['individual_set', 2],
+    ]);
+    expect(day.exercises[2].reps).toBe(4);
+  });
+});
+
 describe('weeks', () => {
   it('starts weeks on Monday', () => {
     expect(weekStart('2026-09-21')).toBe('2026-09-21'); // Monday

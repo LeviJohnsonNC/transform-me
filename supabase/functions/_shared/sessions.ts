@@ -1,10 +1,8 @@
 // Pure shaping for the `api` edge function: workout_records rows in, training
 // sessions out. Kept free of Deno and Supabase imports so vitest can run it.
 //
-// A workout_records row is one exercise (and set type) on one day, holding the
-// top set: `current_weight` × `actual_reps`. For reps- or seconds-based
-// exercises the value lives in `current_weight` too. A "session" here is every
-// row sharing a `date_recorded`, which is the user's LOCAL calendar day.
+// Legacy rows are representative summaries; session-linked rows are individual sets.
+// The API retains its existing one-entry-per-local-training-day aggregation.
 
 import { unitFor, type Unit } from './recordMath.ts';
 
@@ -17,6 +15,9 @@ export interface RecordRow {
   actual_reps: number | null;
   previous_best: number | null;
   previous_best_reps: number | null;
+  session_id?: string | null;
+  session_exercise_id?: string | null;
+  set_index?: number | null;
 }
 
 export interface SessionExercise {
@@ -28,6 +29,10 @@ export interface SessionExercise {
   reps: number | null;
   previous_best: { weight: number; reps: number | null } | null;
   is_pr: boolean;
+  tracking_kind: 'legacy_summary' | 'individual_set';
+  session_id: string | null;
+  session_exercise_id: string | null;
+  set_index: number | null;
 }
 
 export interface Session {
@@ -82,6 +87,10 @@ export const groupSessions = (rows: RecordRow[], planNames: Record<string, strin
             ? null
             : { weight: Number(r.previous_best), reps: r.previous_best_reps },
         is_pr: isPersonalRecord(r),
+        tracking_kind: r.session_id ? 'individual_set' : 'legacy_summary',
+        session_id: r.session_id ?? null,
+        session_exercise_id: r.session_exercise_id ?? null,
+        set_index: r.set_index ?? null,
       })),
     };
   });

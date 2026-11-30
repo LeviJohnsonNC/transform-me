@@ -38,6 +38,7 @@
     workout_plans: 'id',
     workout_exercises: 'id',
     workout_records: 'id',
+    workout_sessions: 'id',
     reward_settings: 'id',
     cycle_progress: 'id',
     cycle_level_unlocks: 'id',

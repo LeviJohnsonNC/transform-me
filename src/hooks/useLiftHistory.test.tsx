@@ -18,8 +18,10 @@ vi.mock('@/integrations/supabase/client', () => {
     },
     eq(col: string, value: unknown) {
       calls.eq.push([col, value]);
-      return Promise.resolve({ data: calls.rows, error: null });
+      return chain;
     },
+    order() { return chain; },
+    range(from: number, to: number) { return Promise.resolve({ data: calls.rows.slice(from, to + 1), error: null }); },
   };
   return { supabase: { from: () => chain } };
 });

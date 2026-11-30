@@ -13,7 +13,7 @@ interface DataManagementProps {
 /**
  * Every table the app owns, with the column to page on. Mirrors the list in
  * `scripts/backup-and-audit.js` — an export that covers only some tables is not
- * a backup, and the previous version covered two of these nine.
+ * a backup, and the previous version covered two of these.
  *
  * `user_stats` is keyed on `user_id`, not `id`.
  */
@@ -23,6 +23,7 @@ const TABLES: Array<[table: string, orderColumn: string]> = [
   ['workout_plans', 'id'],
   ['workout_exercises', 'id'],
   ['workout_records', 'id'],
+  ['workout_sessions', 'id'],
   ['reward_settings', 'id'],
   ['cycle_progress', 'id'],
   ['cycle_level_unlocks', 'id'],
@@ -61,7 +62,7 @@ export const DataManagement: React.FC<DataManagementProps> = ({ onBack }) => {
       }
 
       const payload = {
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         tables,
         counts: Object.fromEntries(Object.entries(tables).map(([t, r]) => [t, r.length])),
@@ -121,7 +122,7 @@ export const DataManagement: React.FC<DataManagementProps> = ({ onBack }) => {
             {exporting ? 'EXPORTING' : 'EXPORT EVERYTHING'}
           </Button>
           <p className="text-[12px] text-muted-foreground mt-3 leading-relaxed">
-            Downloads all {TABLES.length} tables as JSON — habits, entries, workout plans and
+            Downloads all {TABLES.length} tables as JSON — habits, entries, workout plans, sessions and
             records, rewards and cycle progress.
           </p>
         </div>
@@ -155,7 +156,7 @@ export const DataManagement: React.FC<DataManagementProps> = ({ onBack }) => {
             NOT AVAILABLE HERE
           </h2>
           <p className="text-[12px] text-muted-foreground leading-relaxed">
-            There is no import or reset. Restoring a backup means reconciling nine tables against
+            There is no import or reset. Restoring a backup means reconciling all tables against
             whatever is already there, and neither is built yet. Export is a real backup; treat it
             as one-way for now.
           </p>

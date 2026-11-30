@@ -23,7 +23,15 @@ Keep the existing day/tier rotation, exercise catalog and strength ratings. Allo
 - Support per-exercise or per-group rest targets. Validate ranges, counts and units.
 - Save a session-only change or explicitly promote it to the reusable routine.
 
-## Next slice: session and individual sets
+## Third slice: session and individual sets
+- A session freezes the selected day/tier and date. Each prescribed set has a stable exercise/type/index slot. Actuals use the existing workout_records table, linked to the session; the legacy rows remain untouched.
+- Start/resume, log/edit/undo each set, finish with partial completion or reopen. A same-day tier reuses its session. Prior comparable individual results prefill where no target exists.
+- Keep existing strength ratings and progress calculations over actual records. API/export distinguishes individual rows from legacy summaries; weekly API count remains training days.
+- Recorded-load volume follows existing load conventions, excluding bodyweight and timed sets; it is not a reconstructed total for historic workouts.
+- Additive migration creates sessions and slot identity plus owner-checked RPCs. Deploy before the new logger.
+- Guided next-set order, timers, structured assistance, RIR, and mid-session plan edits are not included yet.
+
+## Further session refinements
 - Create a session with a snapshot of the selected tier and ordered groups. Each scheduled set has a stable ID, set type, round and planned target, with independent actual weight/reps and status.
 - Do not invent multiple historical sets from one legacy summary record. Retain historical rows as legacy summaries; use a compatibility layer for PRs, ratings and history. Explicitly distinguish full session logs from summaries.
 - Use RLS for session and set ownership; persist per-set changes idempotently, and restore interrupted sessions. Actual reps remain editable even for fixed targets.
