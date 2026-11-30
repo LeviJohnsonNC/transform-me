@@ -70,12 +70,14 @@ export const useLiftHistory = (exerciseName: string) => {
   return useQuery({
     queryKey: ['liftHistory', exerciseName],
     queryFn: async (): Promise<LoggedSet[]> => {
-      const { data, error } = await supabase
-        .from('workout_records')
-        .select('current_weight, actual_reps')
-        .eq('exercise_name', exerciseName);
-      if (error) throw error;
-      return (data || []).map((r) => ({ weight: Number(r.current_weight), reps: r.actual_reps }));
+      const rows: LoggedSet[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('workout_records')
+          .select('current_weight, actual_reps').eq('exercise_name', exerciseName).order('id').range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(data ?? []).map(r => ({ weight: Number(r.current_weight), reps: r.actual_reps })));
+        if (!data || data.length < 1000) return rows;
+      }
     },
     enabled: !!exerciseName,
   });
@@ -163,6 +165,7 @@ export const useUpdateRecord = () => {
         .eq('exercise_name', recordData.exercise_name)
         .eq('set_type', setType)
         .eq('date_recorded', today)
+        .is('session_id', null)
         // 0-or-1 is the expected shape, so `single()` (which errors on zero rows)
         // was relying on the error being swallowed. Taking the newest row also
         // means a day that already holds duplicates gets updated rather than

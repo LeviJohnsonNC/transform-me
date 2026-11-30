@@ -61,7 +61,7 @@ const ENDPOINTS: Record<string, { params?: string; returns: string }> = {
   },
   '/sessions': {
     params: 'from, to, tz | date',
-    returns: 'Lifting sessions, one per day, with each exercise’s top set and whether it was a personal record, plus sessions per Monday–Sunday week.',
+    returns: 'Lifting days with individual logged sets or legacy summaries, plus training days per Monday–Sunday week.',
   },
   '/records': {
     params: 'exercise',
@@ -172,7 +172,7 @@ const readEntries = (userId: string, from?: string, to?: string) =>
   });
 
 const LOG_COLUMNS =
-  'date_recorded, workout_plan_id, exercise_name, set_type, current_weight, actual_reps, previous_best, previous_best_reps';
+  'date_recorded, workout_plan_id, exercise_name, set_type, current_weight, actual_reps, previous_best, previous_best_reps, session_id, session_exercise_id, set_index';
 
 /** Every set ever logged, oldest first. */
 const readLogs = (userId: string, from?: string, to?: string) =>
@@ -268,7 +268,7 @@ const getSessions = async ({ userId, url, today }: Context) => {
     from,
     to,
     notes:
-      'One session per local calendar day. Each exercise is the top set logged that day; ' +
+      'One entry per local training day. Rows with tracking_kind individual_set are actual sets; legacy_summary rows are historical representative results, not a count of sets. ' +
       'for reps- or time-based exercises the value is in `weight` and `unit` says which. Weeks run Monday to Sunday.',
     weekly: weeklySummary(sessions, from, to),
     sessions,
@@ -598,13 +598,14 @@ const getExport = async ({ userId }: Context) => {
   const plans = await readPlans(userId);
   const byUser = (table: string, order: string) =>
     readAll<Record<string, unknown>>(() => admin.from(table).select('*').eq('user_id', userId).order(order).order('id'));
-  const [habits, habit_entries, workout_plans, workout_exercises, workout_records, cycle_progress, cycle_level_unlocks, reward_settings, user_stats] =
+  const [habits, habit_entries, workout_plans, workout_exercises, workout_records, workout_sessions, cycle_progress, cycle_level_unlocks, reward_settings, user_stats] =
     await Promise.all([
       byUser('habits', 'order_index'),
       byUser('habit_entries', 'date'),
       byUser('workout_plans', 'day_number'),
       readExercises(plans.map((p) => p.id)),
       byUser('workout_records', 'date_recorded'),
+      byUser('workout_sessions', 'session_date'),
       byUser('cycle_progress', 'cycle_number'),
       byUser('cycle_level_unlocks', 'unlocked_at'),
       byUser('reward_settings', 'sort_order'),
@@ -621,6 +622,7 @@ const getExport = async ({ userId }: Context) => {
       workout_plans,
       workout_exercises,
       workout_records,
+      workout_sessions,
       user_stats,
       cycle_progress,
       cycle_level_unlocks,

@@ -145,7 +145,7 @@ interface CardRatingProps {
   userStats: ReturnType<typeof useUserStats>['data'];
 }
 
-const CardRating: React.FC<CardRatingProps> = ({ exerciseName, unit, records, userStats }) => {
+export const CardRating: React.FC<CardRatingProps> = ({ exerciseName, unit, records, userStats }) => {
   const rated = !!findStandard(exerciseName);
   // Only rated lifts need the history, so unrated cards make no request.
   const { data: history } = useLiftHistory(rated ? exerciseName : '');

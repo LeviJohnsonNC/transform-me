@@ -1,42 +1,22 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { DaySelector } from '@/components/DaySelector';
-import { RecordCard, type RecordSet } from '@/components/RecordCard';
-import { fixedRepsFor } from '@/lib/recordMath';
+import { WorkoutSessionTracker } from '@/components/WorkoutSessionTracker';
 import { readResume, writeResume } from '@/lib/resumeState';
 import {
   useWorkoutPlans,
-  useWorkoutExercises,
-  formatExercisePrescription,
-  type WorkoutExercise,
   type WorkoutTier,
 } from '@/hooks/useWorkoutPlans';
-import { useLoggedToday, useWorkoutRecords } from '@/hooks/useWorkoutRecords';
+import { useLoggedToday } from '@/hooks/useWorkoutRecords';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ProgressView } from '@/components/progress/ProgressView';
-import { groupWorkoutExercises, groupRestSeconds } from '../../supabase/functions/_shared/workoutGroups';
-
-import { formatRest } from '../../supabase/functions/_shared/routineTargets';
 
 const TIER_OPTIONS: { value: WorkoutTier; label: string; ariaLabel: string }[] = [
   { value: 'minimum', label: 'MED', ariaLabel: 'Minimum effective dose' },
   { value: 'good', label: 'GOOD', ariaLabel: 'Good' },
   { value: 'max', label: 'MAX', ariaLabel: 'Max' },
 ];
-
-const buildLabel = (exercise: WorkoutExercise, setType: 'standard' | 'top' | 'backoff') => {
-  if (setType === 'top') {
-    return `Top Set · ${exercise.sets}×${exercise.reps}`;
-  }
-  if (setType === 'backoff') {
-    const repsStr = exercise.backoff_reps_high 
-      ? `${exercise.backoff_reps}-${exercise.backoff_reps_high}`
-      : `${exercise.backoff_reps}`;
-    return `Backoff · ${exercise.backoff_sets}×${repsStr}`;
-  }
-  return formatExercisePrescription(exercise);
-};
 
 export const Records: React.FC = () => {
   // Reopen on the day and tier you were logging, if you left recently — the
@@ -71,30 +51,24 @@ export const Records: React.FC = () => {
     }
   });
   
+  const { data: sessionPlanIds } = useQuery({
+    queryKey: ['workoutSessionPlanIds'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workout_sessions').select('workout_plan_id').limit(1000);
+      if (error) throw error;
+      return new Set((data ?? []).map(s => s.workout_plan_id));
+    },
+  });
   const plansWithExercises = useMemo(() => {
     if (!workoutPlans || !allExercises) return [];
     return workoutPlans.filter(plan => 
-      allExercises.some(exercise => exercise.workout_plan_id === plan.id)
+      allExercises.some(exercise => exercise.workout_plan_id === plan.id) || sessionPlanIds?.has(plan.id)
     );
-  }, [workoutPlans, allExercises]);
+  }, [workoutPlans, allExercises, sessionPlanIds]);
   
   const selectedPlan = selectedDay !== null 
     ? workoutPlans?.find(plan => plan.day_number === selectedDay) 
     : undefined;
-
-  const { data: exercises, isLoading: exercisesLoading } = useWorkoutExercises(
-    (selectedPlan?.id && selectedTier) ? selectedPlan.id : '',
-    selectedTier || 'good'
-  );
-  const { data: records } = useWorkoutRecords(
-    (selectedPlan?.id && selectedTier) ? selectedPlan.id : ''
-  );
-
-  const findRecord = (exerciseName: string, setType: string) => {
-    return records?.find(
-      r => r.exercise_name === exerciseName && (r.set_type || 'standard') === setType
-    );
-  };
 
   const handleDaySelect = (day: number) => {
     setSelectedDay(day);
@@ -154,7 +128,6 @@ export const Records: React.FC = () => {
 
   const showTierSelector = selectedDay !== null;
   const showExercises = selectedDay !== null && selectedTier !== null;
-  const groups = groupWorkoutExercises(exercises ?? []);
 
   return (
     <div className="container mx-auto p-6 pb-24">
@@ -193,90 +166,9 @@ export const Records: React.FC = () => {
         </div>
       )}
 
-      {showExercises && exercisesLoading && (
-        <div className="animate-pulse space-y-4">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-32 bg-muted rounded-lg"></div>
-          ))}
-        </div>
+      {showExercises && selectedPlan && selectedTier && (
+        <WorkoutSessionTracker key={`${selectedPlan.id}:${selectedTier}`} planId={selectedPlan.id} tier={selectedTier} />
       )}
-
-      {showExercises && !exercisesLoading && !exercises?.length && (
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">
-            No exercises planned for this tier. Add exercises in Settings.
-          </p>
-        </div>
-      )}
-
-      {showExercises && !exercisesLoading && exercises?.length ? (
-        <div className="space-y-4">
-          {groups.map((group, groupIndex) => (
-            <section key={group.id ?? group.exercises[0].id} className={group.id ? 'space-y-3 rounded-lg border border-cyan/30 bg-cyan/5 p-3' : 'space-y-3'}>
-              {group.id && (
-                <header>
-                  <h2 className="font-display text-sm tracking-wider text-cyan">SUPERSET {groups.slice(0, groupIndex + 1).filter(g => g.id).length}</h2>
-                  <p className="text-xs text-muted-foreground">Alternate sets of these exercises</p>
-                  {groupRestSeconds(group.exercises) != null && <p className="text-xs text-cyan">Rest after round: {formatRest(groupRestSeconds(group.exercises)!)}</p>}
-                </header>
-              )}
-              {group.exercises.map(exercise => {
-            const hasBackoff = Boolean(exercise.backoff_sets && exercise.backoff_sets > 0);
-            const toStored = (setType: string) => {
-              const r = findRecord(exercise.exercise_name, setType);
-              return r ? {
-                current_weight: r.current_weight,
-                previous_best: r.previous_best,
-                previous_best_reps: r.previous_best_reps,
-                actual_reps: r.actual_reps,
-              } : undefined;
-            };
-
-            // A top set and its backoff are one exercise, so they share a card:
-            // the backoff is a second row under the top set, not a card of its own.
-            const sets: RecordSet[] = hasBackoff
-              ? [
-                  {
-                    setType: 'top',
-                    label: buildLabel(exercise, 'top'),
-                    fixedReps: fixedRepsFor(exercise, 'top'),
-                    existingRecord: toStored('top'),
-                    targetWeight: exercise.target_weight,
-                  },
-                  {
-                    setType: 'backoff',
-                    label: buildLabel(exercise, 'backoff'),
-                    fixedReps: fixedRepsFor(exercise, 'backoff'),
-                    existingRecord: toStored('backoff'),
-                    targetWeight: exercise.backoff_target_weight,
-                  },
-                ]
-              : [
-                  {
-                    setType: 'standard',
-                    label: buildLabel(exercise, 'standard'),
-                    fixedReps: fixedRepsFor(exercise, 'standard'),
-                    existingRecord: toStored('standard'),
-                    targetWeight: exercise.target_weight,
-                  },
-                ];
-
-            return (
-              <RecordCard
-                key={exercise.id}
-                exerciseName={exercise.exercise_name}
-                workoutPlanId={selectedPlan?.id || ''}
-                subtitle={formatExercisePrescription(exercise)}
-                sets={sets}
-                notes={exercise.notes}
-                restSeconds={group.id ? null : exercise.rest_seconds}
-              />
-            );
-              })}
-            </section>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 };
