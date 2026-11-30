@@ -86,6 +86,7 @@ const SessionSetRow: React.FC<SetRowProps> = ({ slot, result, previous, disabled
             value={reps} disabled={finished || disabled} onChange={e => setReps(e.target.value)} className="h-11 mt-1 tabular" />
         </div>}
         {!finished && <Button size="sm" className="h-11 shrink-0" disabled={disabled || !valid || !dirty}
+          aria-label={`${result && !dirty ? 'Logged' : result ? 'Update' : 'Log'} ${slot.exerciseName} ${label} ${slot.setIndex}`}
           onClick={() => void onSave(slot, amount, weighted ? count : null)}>
           {result && !dirty ? <><Check size={14} className="mr-1" />Logged</> : result ? 'Update' : 'Log'}
         </Button>}

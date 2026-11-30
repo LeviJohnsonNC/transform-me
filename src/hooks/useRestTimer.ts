@@ -23,7 +23,7 @@ export function useRestTimer(sessionId: string | undefined) {
     const tick = window.setInterval(() => {
       refresh();
       if (deadline <= Date.now()) window.clearInterval(tick);
-    }, 250);
+    }, 1000);
     return () => {
       window.clearInterval(tick);
       window.removeEventListener('focus', refresh);
